@@ -64,6 +64,17 @@ main{max-width:1080px;margin:0 auto;padding:24px 20px 40px}
 .tile .lbl{font-size:14px;font-weight:500}
 .tile .sub{font-size:13px;color:var(--mute);margin-top:auto;padding-top:10px}
 .tile.load .num{color:var(--line)}
+/* usage table (founders and admins) */
+#usage{margin-top:32px}
+#usage h2{font-size:17px;font-weight:600;margin:0}
+.small{font-size:13px;margin:4px 0 12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:12px}summary{cursor:pointer;font-weight:500;font-size:14px;padding:6px 0}
 @media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.tiles{grid-template-columns:1fr}.tile{min-height:0}main{padding:18px 14px 32px}header{padding:10px 12px;gap:7px}header .btn.sm{padding:5px 8px;font-size:12px}#themeBtn:before{content:""}}
 </style>
@@ -95,6 +106,7 @@ main{max-width:1080px;margin:0 auto;padding:24px 20px 40px}
     <h1 id="hello"></h1>
     <div class="sync" id="sync"></div>
     <div class="tiles" id="tiles"></div>
+    <section id="usage" hidden></section>
   </main>
 </div>
 
@@ -188,6 +200,8 @@ async function load() {
   me = prof || { full_name: '', email: '' }; admin = ['founder', 'admin'].includes(me.role);
   if (!admin) { const { data } = await sb.from('dash_access').select('dashboard').eq('user_id', uid); access = new Set((data || []).map(r => r.dashboard)); }
   $('#who').textContent = me.full_name || me.email || '';
+  // Usage tracking: record one open per browser session, so founders and admins can see which apps are used.
+  try { if (sessionStorage.getItem('mm_open') !== uid) { sessionStorage.setItem('mm_open', uid); sb.rpc('log_app_open', { p_app: 'home' }).then(() => {}, () => {}); } } catch (e) {}
   $('#hello').textContent = 'Namaste ' + ((me.full_name || '').split(' ')[0] || '');
   // Dashboards that need a tick in Threads Admin are left out up front; the rest decide for themselves when they load.
   const mine = APPS.filter(a => !a.gated || admin || access.has(a.key));
@@ -198,7 +212,26 @@ async function load() {
     const el = document.getElementById('t-' + a.key); if (!el) return;
     if (d === null) el.remove(); else el.outerHTML = tile(a, d);
   }));
+  if (admin) usage().catch(() => {});
   $('#sync').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST }) + ' · updated ' + hm(Date.now());
+}
+
+/* Usage, for founders and admins only: which apps are opened, by how many people, and who has been active. */
+const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', attendance: 'Attendance' };
+async function usage() {
+  const { data: u, error } = await sb.rpc('app_usage', { p_days: 30 }); if (error || !u) return;
+  const el = $('#usage'), when = ts => ts ? ago(ts) + ' ago' : '–';
+  const seen = new Set(u.apps.map(a => a.app)), apps = u.apps.concat(Object.keys(APP_NAME).filter(k => !seen.has(k)).map(k => ({ app: k, people_7d: 0, people: 0, opens_7d: 0 })));
+  const stores7 = u.stores.filter(s => s.store !== 'NONE').length;
+  el.innerHTML = `<h2>Usage, last 30 days</h2><p class="mut small">Counted since ${u.since ? dm(u.since) : 'today'}. ${num(u.staff)} active people in Threads. Only founders and admins see this.</p>
+    <div class="tw"><table><thead><tr><th>App</th><th class="r">People, 7 days</th><th class="r">People, 30 days</th><th class="r">Opens, 7 days</th><th class="r">Last opened</th></tr></thead><tbody>
+    ${apps.map(a => `<tr><td>${esc(APP_NAME[a.app] || a.app)}</td><td class="r">${num(a.people_7d)}</td><td class="r">${num(a.people)}</td><td class="r">${num(a.opens_7d)}</td><td class="r">${when(a.last_at)}</td></tr>`).join('')}
+    <tr><td>Stock Lookup <span class="mut">(by store, no sign-in)</span></td><td class="r">–</td><td class="r">${num(stores7)} store${stores7 === 1 ? '' : 's'}</td><td class="r">–</td><td class="r">${when(u.stores.map(s => s.last_at).sort().pop())}</td></tr></tbody></table></div>
+    <details><summary>By person (${num(u.people.length)})</summary><div class="tw"><table><thead><tr><th>Person</th><th class="r">Days active</th><th>Apps (days used)</th><th class="r">Last seen</th></tr></thead><tbody>
+    ${u.people.map(p => `<tr><td>${esc(p.name || '')}</td><td class="r">${num(p.days)}</td><td>${Object.entries(p.apps || {}).sort((a, b) => b[1] - a[1]).map(([k, d]) => esc(APP_NAME[k] || k) + ' ' + num(d)).join(' · ')}</td><td class="r">${when(p.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nobody yet.</td></tr>'}</tbody></table></div></details>
+    <details><summary>Stock Lookup by store (${num(u.stores.length)})</summary><div class="tw"><table><thead><tr><th>Store</th><th class="r">Days used</th><th class="r">Opens</th><th class="r">Last opened</th></tr></thead><tbody>
+    ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">No opens yet.</td></tr>'}</tbody></table></div></details>`;
+  el.hidden = false;
 }
 
 function show(session) {
