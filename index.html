@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#282828">
+<title>Mulmul Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Light or dark, if this person chose one with the Theme button; otherwise the page follows the device. */
+(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
+<style>
+/* The standard look shared by every Mulmul app: charcoal on warm neutrals, Poppins, sand marker. */
+:root{--bg:#f5f5f5;--card:#ffffff;--ink:#282828;--mute:#6b6b6b;--line:#dfdfdf;--soft:#f5f1ec;--accent:#282828;--on-accent:#ffffff;
+--rail:#282828;--rail-fg:#ffffff;--rail-muted:#c9c9c9;--mark:#e9dcc8;
+--ok:#12734a;--ok-soft:#dff3e8;--warn:#8a5a00;--warn-soft:#fbefd2;--bad:#a8281f;--bad-soft:#fbe2df;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+h1{font-size:24px;font-weight:600;margin:0;letter-spacing:-.01em}
+.mut{color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.big{width:100%;padding:13px;font-weight:600;border-radius:10px}
+.btn.sm{padding:5px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* sign-in */
+#gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+#gate label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+#gate input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 11px}
+.or{text-align:center;color:var(--mute);font-size:13px;margin:12px 0}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+
+/* header band */
+header{background:var(--rail);color:var(--rail-fg);padding:12px 20px;display:flex;align-items:center;gap:10px}
+header:before{content:"";width:4px;height:26px;border-radius:2px;background:var(--mark);flex:none}
+header .t{font-weight:600;font-size:16px}
+header .who{font-size:12px;color:var(--rail-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .grow{flex:1;min-width:0}
+header .btn{background:transparent;color:var(--rail-fg);border-color:rgba(255,255,255,.25)}
+header :focus-visible{outline-color:var(--mark)}
+#themeBtn:before{content:"Theme: "}
+
+main{max-width:1080px;margin:0 auto;padding:24px 20px 40px}
+.sync{font-size:13px;color:var(--mute);margin:4px 0 20px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+/* One tile per app: name, one headline number, one supporting line. The whole tile opens the app. */
+.tile{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit;min-height:150px}
+.tile:hover{border-color:var(--ink)}
+.tile .name{font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
+.tile .name .go{margin-left:auto;font-weight:500}
+.tile .num{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:10px;font-variant-numeric:tabular-nums}
+.tile .num.bad{color:var(--bad)}.tile .num.warn{color:var(--warn)}.tile .num.ok{color:var(--ok)}
+.tile .lbl{font-size:14px;font-weight:500}
+.tile .sub{font-size:13px;color:var(--mute);margin-top:auto;padding-top:10px}
+.tile.load .num{color:var(--line)}
+@media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.tiles{grid-template-columns:1fr}.tile{min-height:0}main{padding:18px 14px 32px}header{padding:10px 12px;gap:7px}header .btn.sm{padding:5px 8px;font-size:12px}#themeBtn:before{content:""}}
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <div class="box">
+    <h1>Mulmul Home</h1>
+    <p class="mut" style="margin:6px 0 0">Sign in with your Mulmul Threads account.</p>
+    <form id="gateForm" autocomplete="on">
+      <label for="gateEmail">Email</label><input id="gateEmail" type="email" name="email" autocomplete="username" required>
+      <label for="gatePass">Password</label><input id="gatePass" type="password" name="password" autocomplete="current-password" required>
+      <button type="submit" class="btn pri big" id="gateGo" style="margin-top:16px">Sign in</button>
+    </form>
+    <div class="or">or</div>
+    <button type="button" class="btn big" id="gateGoogle">Continue with Google</button>
+    <div class="err" id="gateMsg" role="alert"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="grow"><div class="t">Mulmul</div><div class="who" id="who"></div></div>
+    <button class="btn sm" id="refresh" type="button">Refresh</button>
+    <button class="btn sm" id="themeBtn" type="button" title="Theme: Auto follows this device">Auto</button>
+    <button class="btn sm" id="signOut" type="button">Sign out</button>
+  </header>
+  <main>
+    <h1 id="hello"></h1>
+    <div class="sync" id="sync"></div>
+    <div class="tiles" id="tiles"></div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Mulmul Home: one landing page after sign-in. It shows a tile for each app this person can open, with one headline
+   number per app. It only reads; every number comes from the same calls the apps themselves make, so a person never
+   sees a number here that their account could not already see inside the app. */
+const SB_URL = 'https://zcnthnhdwdtxalijrcik.supabase.co';            // Mulmul Threads: accounts, tasks, ads, production, attendance
+const SB_KEY = 'sb_publishable_FWivcWTl1QYFEXl5A6akMA_V2hbQcSD';
+const SALES_URL = 'https://idhtjxirqvaensqhozdc.supabase.co';         // sales and stock database
+const SALES_KEY = 'sb_publishable_AQumcF8aqgNNdrOtSCp4Ig_fBJWSnEK';
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Number(n || 0).toLocaleString('en-IN');
+const IST = 'Asia/Kolkata';
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: IST });                       // yyyy-mm-dd in India time
+const dayAgo = n => { const d = new Date(today() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+const dm = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const hm = ts => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST });
+const ago = ts => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' hr' : Math.round(m / 1440) + ' days'; };
+const rupees = n => n >= 100000 ? 'Rs ' + (n / 100000).toFixed(2) + ' lakh' : 'Rs ' + num(Math.round(n));
+
+/* Theme button: Auto follows the device; Light and Dark are remembered on this device. */
+{ let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} if (t !== 'light' && t !== 'dark') t = 'auto';
+  $('#themeBtn').textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[t];
+  $('#themeBtn').onclick = () => { const n = { auto: 'light', light: 'dark', dark: 'auto' }[t]; try { n === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', n); } catch (e) {} location.reload(); }; }
+
+/* The apps, in display order. `load` returns {num, cls, lbl, sub} for the tile, or null when this person has no access
+   (the tile is then left out). If a number cannot be fetched the tile still shows, with a plain "Open" line. */
+let me = null, uid = null, access = new Set(), admin = false;
+const APPS = [
+  { key: 'threads', name: 'Threads', url: 'https://threads.mulmul.co/', load: async () => {
+      const [t, n] = await Promise.all([
+        sb.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', uid).neq('status', 'done'),
+        sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('read_at', null)]);
+      if (t.error) throw t.error;
+      return { num: num(t.count), lbl: t.count === 1 ? 'open task for you' : 'open tasks for you', sub: n.error ? '' : n.count ? num(n.count) + ' unread alert' + (n.count === 1 ? '' : 's') : 'No unread alerts' };
+    } },
+  { key: 'ads-control', name: 'Ads Control', url: 'https://ads.mulmul.co/', gated: true, load: async () => {
+      const { data, error } = await sb.from('dash_docs').select('data').eq('dashboard', 'ads-control').eq('name', 'daily').maybeSingle();
+      if (error) throw error; const d = data && data.data; if (!d) return { sub: 'No daily report yet' };
+      const al = Array.isArray(d.alerts) ? d.alerts : [], act = al.filter(a => /^(stop|hold)$/i.test(a.level || '')).length, watch = al.length - act;
+      return { num: num(act), cls: act ? 'bad' : 'ok', lbl: (act === 1 ? 'ad alert' : 'ad alerts') + ' on Hold or Stop',
+        sub: (d.totals && d.totals.spend != null ? rupees(d.totals.spend) + ' spent on ' + dm(d.day) : dm(d.day)) + (watch ? ' · ' + watch + ' on watch' : '') };
+    } },
+  { key: 'sales', name: 'Sales & Replenishment', url: 'https://sales.mulmul.co/', gated: true, load: async () => {
+      const day = dayAgo(1), tok = (await sb.auth.getSession()).data.session.access_token;
+      const r = await fetch(SALES_URL + '/functions/v1/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ op: 'rpc', name: 'dashboard_period_daily', args: { d_from: day, d_to: day } }) });
+      if (r.status === 403) return null; if (!r.ok) throw new Error('sales ' + r.status);
+      const rows = await r.json(), tot = rows.reduce((s, x) => s + (+x.units || 0), 0);
+      return { num: num(tot), lbl: 'units sold on ' + dm(day), sub: rows.map(x => esc(x.channel) + ' ' + num(x.units)).join(' · ') || 'No sales recorded yet' };
+    } },
+  { key: 'production', name: 'Production', url: 'https://production.mulmul.co/', load: async () => {
+      const pm = await sb.rpc('prod_me'); if (pm.error) throw pm.error; if (!pm.data) return null;
+      const [late, live] = await Promise.all([
+        sb.from('prod_style_steps').select('id, prod_styles!inner(status)', { count: 'exact', head: true }).eq('applicable', true).neq('status', 'complete').lt('plan_date', today()).eq('prod_styles.status', 'active'),
+        sb.from('prod_styles').select('id', { count: 'exact', head: true }).eq('status', 'active')]);
+      if (late.error) throw late.error;
+      return { num: num(late.count), cls: late.count ? 'bad' : 'ok', lbl: late.count === 1 ? 'late step' : 'late steps', sub: live.error ? '' : num(live.count) + (live.count === 1 ? ' style' : ' styles') + ' in production' };
+    } },
+  { key: 'attendance', name: 'Attendance', url: 'https://attendance.mulmul.co/', load: async () => {
+      const r = await sb.rpc('att_me'); if (r.error || !r.data) return null;          // not set up for attendance: no tile
+      const a = r.data, p = a.punches || [], last = p[p.length - 1], first = p.find(x => x.kind === 'in');
+      if (!a.employee && !a.is_admin) return null;
+      const where = a.store && a.store.name ? esc(a.store.name) : '';
+      if (!a.employee) return { sub: 'Team attendance and leave' };
+      if (!p.length) return { num: 'Not in', cls: 'warn', lbl: 'no punch yet today', sub: where };
+      return last.kind === 'in' ? { num: hm(first.at), cls: 'ok', lbl: 'punched in today', sub: where } : { num: hm(last.at), lbl: 'punched out today', sub: where };
+    } },
+  { key: 'stock', name: 'Stock Lookup', url: 'https://aryan-arya05.github.io/mulmul-stock-lookup/', load: async () => {
+      const r = await fetch(SALES_URL + '/rest/v1/v_freshness?select=stores_as_of,warehouse_as_of', { headers: { apikey: SALES_KEY, Authorization: 'Bearer ' + SALES_KEY } });
+      if (!r.ok) throw new Error('stock ' + r.status); const f = (await r.json())[0] || {};
+      if (!f.stores_as_of) return { sub: 'No stock data loaded yet' };
+      const old = Date.now() - new Date(f.stores_as_of) > 6 * 3600e3;
+      return { num: ago(f.stores_as_of), cls: old ? 'warn' : '', lbl: 'since store stock was updated', sub: f.warehouse_as_of ? 'Warehouse updated ' + ago(f.warehouse_as_of) + ' ago' : '' };
+    } },
+];
+
+function tile(a, d) {
+  const loading = d === undefined, x = d || {};
+  return `<a class="tile${loading ? ' load' : ''}" id="t-${a.key}" href="${a.url}"><div class="name">${esc(a.name)}<span class="go">Open →</span></div>
+    ${loading ? '<div class="num">···</div>' : x.num != null ? `<div class="num ${x.cls || ''}">${esc(x.num)}</div><div class="lbl">${esc(x.lbl || '')}</div>` : ''}
+    <div class="sub">${loading ? '' : x.sub || (x.num == null ? 'Open to see the details' : '')}</div></a>`;
+}
+
+async function load() {
+  const { data: prof } = await sb.from('profiles').select('full_name,email,role').eq('id', uid).maybeSingle();
+  me = prof || { full_name: '', email: '' }; admin = ['founder', 'admin'].includes(me.role);
+  if (!admin) { const { data } = await sb.from('dash_access').select('dashboard').eq('user_id', uid); access = new Set((data || []).map(r => r.dashboard)); }
+  $('#who').textContent = me.full_name || me.email || '';
+  $('#hello').textContent = 'Namaste ' + ((me.full_name || '').split(' ')[0] || '');
+  // Dashboards that need a tick in Threads Admin are left out up front; the rest decide for themselves when they load.
+  const mine = APPS.filter(a => !a.gated || admin || access.has(a.key));
+  $('#tiles').innerHTML = mine.map(a => tile(a)).join('');
+  $('#sync').textContent = 'Loading today’s numbers…';
+  await Promise.all(mine.map(async a => {
+    let d; try { d = await a.load(); } catch (e) { d = {}; }                       // number unavailable: keep the tile, drop the number
+    const el = document.getElementById('t-' + a.key); if (!el) return;
+    if (d === null) el.remove(); else el.outerHTML = tile(a, d);
+  }));
+  $('#sync').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST }) + ' · updated ' + hm(Date.now());
+}
+
+function show(session) {
+  uid = session ? session.user.id : null;
+  $('#gate').hidden = !!session; $('#app').hidden = !session;
+  if (session) load().catch(() => { $('#sync').textContent = 'Could not load. Tap Refresh.'; });
+}
+$('#gateForm').onsubmit = async e => {
+  e.preventDefault(); $('#gateMsg').textContent = ''; $('#gateGo').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('#gateEmail').value.trim().toLowerCase(), password: $('#gatePass').value });
+  $('#gateGo').disabled = false; if (error) $('#gateMsg').textContent = error.message;
+};
+$('#gateGoogle').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }).then(({ error }) => { if (error) $('#gateMsg').textContent = error.message; });
+$('#signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#refresh').onclick = () => load().catch(() => {});
+let shownFor;                                                                       // avoid reloading on token refresh events
+sb.auth.onAuthStateChange((_e, session) => { const id = session ? session.user.id : null; if (id !== shownFor) { shownFor = id; show(session); } });
+sb.auth.getSession().then(({ data }) => { if (shownFor === undefined) { shownFor = data.session ? data.session.user.id : null; show(data.session); } });
+</script>
+</body>
+</html>
