@@ -15,68 +15,125 @@
 </script>
 <style>
 /* The standard look shared by every Mulmul app: charcoal on warm neutrals, Poppins, sand marker. */
-:root{--bg:#f5f5f5;--card:#ffffff;--ink:#282828;--mute:#6b6b6b;--line:#dfdfdf;--soft:#f5f1ec;--accent:#282828;--on-accent:#ffffff;
---rail:#282828;--rail-fg:#ffffff;--rail-muted:#c9c9c9;--mark:#e9dcc8;
---ok:#12734a;--ok-soft:#dff3e8;--warn:#8a5a00;--warn-soft:#fbefd2;--bad:#a8281f;--bad-soft:#fbe2df;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;color-scheme:dark}
+:root{--bg:#f5f5f5;--card:#ffffff;--ink:#282828;--mute:#6b6b6b;--line:#dfdfdf;--soft:#f5f1ec;--hover:#faf8f5;--accent:#282828;--on-accent:#ffffff;
+--rail:#282828;--rail-fg:#ffffff;--rail-muted:#c9c9c9;--rail-on:#3d3d3d;--mark:#e9dcc8;
+--ok:#12734a;--ok-soft:#dff3e8;--warn:#8a5a00;--warn-soft:#fbefd2;--bad:#a8281f;--bad-soft:#fbe2df;--info:#2c6aa8;--info-soft:#e0ecfb;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--hover:#232323;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--rail-on:#2a2a2a;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--info:#8db8e8;--info-soft:#16304f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--soft:#2a2a2a;--hover:#232323;--accent:#f2f2f2;--on-accent:#1c1c1c;--rail:#0b0b0b;--rail-on:#2a2a2a;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--info:#8db8e8;--info-soft:#16304f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
 [hidden]{display:none!important}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 h1{font-size:24px;font-weight:600;margin:0;letter-spacing:-.01em}
-.mut{color:var(--mute)}
-.btn{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap}
+h2{font-size:17px;font-weight:600;margin:0}
+h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.mut{color:var(--mute)}.sm{font-size:13px}.grow{flex:1;min-width:0}
+.row{display:flex;gap:8px;align-items:center}.row.wrap{flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap;text-decoration:none;color:inherit;display:inline-block}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.big{width:100%;padding:13px;font-weight:600;border-radius:10px}
 .btn.sm{padding:5px 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+input:not([type=checkbox]),select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 11px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:20px 10px;text-align:center;color:var(--mute)}
 
 /* sign-in */
 #gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
 #gate .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
-#gate label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
-#gate input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 11px}
 .or{text-align:center;color:var(--mute);font-size:13px;margin:12px 0}
-.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
 
-/* header band */
-header{background:var(--rail);color:var(--rail-fg);padding:12px 20px;display:flex;align-items:center;gap:10px}
-header:before{content:"";width:4px;height:26px;border-radius:2px;background:var(--mark);flex:none}
-header .t{font-weight:600;font-size:16px}
-header .who{font-size:12px;color:var(--rail-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header .grow{flex:1;min-width:0}
-header .btn{background:transparent;color:var(--rail-fg);border-color:rgba(255,255,255,.25)}
-header :focus-visible{outline-color:var(--mark)}
-#themeBtn:before{content:"Theme: "}
+/* shell: dark side rail with the menu, content on the right */
+#app{display:flex;min-height:100%}
+.side{width:228px;flex:none;background:var(--rail);color:var(--rail-fg);padding:18px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-weight:600;font-size:18px;padding:0 8px 16px}
+.brand:before{content:"";display:block;width:26px;height:4px;border-radius:2px;background:var(--mark);margin-bottom:10px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--rail-muted)}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--rail-muted);padding:9px 10px;border-radius:9px;cursor:pointer;font-weight:500;text-align:left}
+.nav:hover{background:rgba(255,255,255,.06);color:var(--rail-fg)}
+.nav.on{background:var(--rail-on);color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.navsep{height:1px;background:rgba(255,255,255,.1);margin:10px 4px}
+.side .me{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding:12px 8px 0;font-size:13px}
+.side .me span{color:var(--rail-muted)}
+.side :focus-visible{outline-color:var(--mark)}
+.main{flex:1;min-width:0}
+.mtop{display:none}
+.view{max-width:1120px;margin:0 auto;padding:24px 22px 48px}
+.sync{font-size:13px;color:var(--mute);margin:4px 0 18px}
+.tabbar{display:none}
 
-main{max-width:1080px;margin:0 auto;padding:24px 20px 40px}
-.sync{font-size:13px;color:var(--mute);margin:4px 0 20px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-/* One tile per app: name, one headline number, one supporting line. The whole tile opens the app. */
-.tile{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit;min-height:150px}
-.tile:hover{border-color:var(--ink)}
-.tile .name{font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
-.tile .name .go{margin-left:auto;font-weight:500}
-.tile .num{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:10px;font-variant-numeric:tabular-nums}
-.tile .num.bad{color:var(--bad)}.tile .num.warn{color:var(--warn)}.tile .num.ok{color:var(--ok)}
+/* cards, stats, tiles, tables */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.g2 .card,.g3 .card{margin-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin-bottom:22px}
+/* One headline number per app. The whole card opens the app. */
+.stat{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;min-height:108px}
+a.stat:hover,.tile:hover{border-color:var(--ink)}
+.stat .name{font-size:12px;font-weight:600;color:var(--mute)}
+.stat .num{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .lbl{font-size:13px}
+.num.bad{color:var(--bad)}.num.warn{color:var(--warn)}.num.ok{color:var(--ok)}
+.load .num{color:var(--line)}
+.sec{margin-top:26px}
+.sec a,.sync a{color:inherit}
+.sec>h2{margin-bottom:4px}.sec>p{margin:0 0 12px}
+.tile{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit;min-height:176px}
+.tile .name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.tile .name .go{margin-left:auto;font-weight:500;font-size:13px;color:var(--mute)}
+.tile .desc{font-size:13px;color:var(--mute)}
+.tile .num{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:10px;font-variant-numeric:tabular-nums}
 .tile .lbl{font-size:14px;font-weight:500}
 .tile .sub{font-size:13px;color:var(--mute);margin-top:auto;padding-top:10px}
-.tile.load .num{color:var(--line)}
-/* usage table (founders and admins) */
-#usage{margin-top:32px}
-#usage h2{font-size:17px;font-weight:600;margin:0}
-.small{font-size:13px;margin:4px 0 12px}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.card.tw{padding:0}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-size:12px;color:var(--mute);font-weight:600;background:var(--soft)}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--soft);white-space:nowrap}
 tr:last-child td{border-bottom:0}
-.r{text-align:right;font-variant-numeric:tabular-nums}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
 details{margin-top:12px}summary{cursor:pointer;font-weight:500;font-size:14px;padding:6px 0}
-@media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.tiles{grid-template-columns:1fr}.tile{min-height:0}main{padding:18px 14px 32px}header{padding:10px 12px;gap:7px}header .btn.sm{padding:5px 8px;font-size:12px}#themeBtn:before{content:""}}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:7px 14px;border-radius:99px;cursor:pointer;font-weight:500;font-size:14px;border:1px solid var(--line);background:var(--card)}
+.tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chk{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink);font-size:13px;white-space:nowrap}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px}
+.pick label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)}
+
+/* modal and toast */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px;padding:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:14px;max-width:90vw;text-align:center}
+
+@media (max-width:860px){
+  .side{display:none}
+  .mtop{display:flex;align-items:center;gap:8px;background:var(--rail);color:var(--rail-fg);padding:10px 14px;position:sticky;top:0;z-index:5}
+  .mtop:before{content:"";width:4px;height:22px;border-radius:2px;background:var(--mark);flex:none}
+  .mtop b{flex:1;font-weight:600}
+  .mtop .btn{background:transparent;color:var(--rail-fg);border-color:rgba(255,255,255,.25)}
+  .view{padding:16px 14px 90px}
+  .g2,.g3{grid-template-columns:1fr}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-top:2px solid transparent}
+  .tabbar button.on{color:var(--ink);border-top-color:var(--accent)}
+  .tabbar svg{width:20px;height:20px}
+  .stats{grid-template-columns:1fr 1fr}
+  #toast{bottom:84px}
+}
 </style>
 </head>
 <body>
@@ -95,50 +152,77 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500;font-size:14px;pa
   </div>
 </div>
 
-<div id="app" hidden>
-  <header>
-    <div class="grow"><div class="t">Mulmul</div><div class="who" id="who"></div></div>
-    <button class="btn sm" id="refresh" type="button">Refresh</button>
-    <button class="btn sm" id="themeBtn" type="button" title="Theme: Auto follows this device">Auto</button>
-    <button class="btn sm" id="signOut" type="button">Sign out</button>
-  </header>
-  <main>
-    <h1 id="hello"></h1>
-    <div class="sync" id="sync"></div>
-    <div class="tiles" id="tiles"></div>
-    <section id="usage" hidden></section>
-  </main>
-</div>
+<div id="app" hidden></div>
+<div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Mulmul Home: one landing page after sign-in. It shows a tile for each app this person can open, with one headline
-   number per app. It only reads; every number comes from the same calls the apps themselves make, so a person never
-   sees a number here that their account could not already see inside the app. */
+/* Mulmul Home: the main page after sign-in.
+   Menu: Overview (all the day's numbers in one place), Dashboards (a tile for each app), People, and Admin for founders and admins.
+   It reads through the same calls the apps themselves make, so nobody sees a number here that their account could not
+   already see inside the app. People and Admin use the same Threads database rules as before; only the screen moved here. */
 const SB_URL = 'https://zcnthnhdwdtxalijrcik.supabase.co';            // Mulmul Threads: accounts, tasks, ads, production, attendance
 const SB_KEY = 'sb_publishable_FWivcWTl1QYFEXl5A6akMA_V2hbQcSD';
 const SALES_URL = 'https://idhtjxirqvaensqhozdc.supabase.co';         // sales and stock database
 const SALES_KEY = 'sb_publishable_AQumcF8aqgNNdrOtSCp4Ig_fBJWSnEK';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-const $ = s => document.querySelector(s);
+const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n || 0).toLocaleString('en-IN');
 const IST = 'Asia/Kolkata';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: IST });                       // yyyy-mm-dd in India time
 const dayAgo = n => { const d = new Date(today() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
-const dm = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dm = iso => new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const wd = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const hm = ts => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST });
+const dt = ts => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: IST });
 const ago = ts => { const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000)); return m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' hr' : Math.round(m / 1440) + ' days'; };
 const rupees = n => n >= 100000 ? 'Rs ' + (n / 100000).toFixed(2) + ' lakh' : 'Rs ' + num(Math.round(n));
 
-/* Theme button: Auto follows the device; Light and Dark are remembered on this device. */
-{ let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} if (t !== 'light' && t !== 'dark') t = 'auto';
-  $('#themeBtn').textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[t];
-  $('#themeBtn').onclick = () => { const n = { auto: 'light', light: 'dark', dark: 'auto' }[t]; try { n === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', n); } catch (e) {} location.reload(); }; }
-
-/* The apps, in display order. `load` returns {num, cls, lbl, sub} for the tile, or null when this person has no access
-   (the tile is then left out). If a number cannot be fetched the tile still shows, with a plain "Open" line. */
+/* Signed-in person and the shared lists (people, teams, company settings). */
 let me = null, uid = null, access = new Set(), admin = false;
+const S = { view: 'overview', adminTab: 'users', profiles: {}, teams: [], tm: [], org: {}, nums: {}, numsAt: 0 };
+const P = id => S.profiles[id] || { full_name: 'Unknown', email: '' };
+const nm = id => P(id).full_name || P(id).email;
+const ini = id => (nm(id).split(/\s+/).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+const people = () => Object.values(S.profiles).filter(p => p.active).sort((a, b) => a.full_name.localeCompare(b.full_name));
+const team = id => S.teams.find(t => t.id === id);
+const opts = (list, sel, blank) => (blank != null ? `<option value="">${esc(blank)}</option>` : '') + list.map(o => `<option value="${esc(o.id)}" ${o.id === sel ? 'selected' : ''}>${esc(o.name)}</option>`).join('');
+const driveId = v => { v = (v || '').trim(); if (!v) return null; const m = /folders\/([\w-]{10,})/.exec(v) || /[?&]id=([\w-]{10,})/.exec(v) || /^([\w-]{10,})$/.exec(v); return m ? m[1] : null; };
+function toast(m) { const t = document.createElement('div'); t.textContent = m; $('#toast').append(t); setTimeout(() => t.remove(), 3500); }
+const fail = error => { if (error) { toast(error.message || String(error)); return true; } return false; };
+
+/* Theme: Auto follows the device; Light and Dark are remembered on this device. */
+const themeNow = () => { let t = null; try { t = localStorage.getItem('theme'); } catch (e) {} return t === 'light' || t === 'dark' ? t : 'auto'; };
+const themeName = () => ({ auto: 'Auto', light: 'Light', dark: 'Dark' }[themeNow()]);
+function nextTheme() { const n = { auto: 'light', light: 'dark', dark: 'auto' }[themeNow()]; try { n === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', n); } catch (e) {} location.reload(); }
+
+/* Pop-up form. onSubmit gets the form data; returning false keeps it open. */
+let modalSubmit = null;
+function modal(title, body, onSubmit, o = {}) {
+  closeModal();
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
+  ov.innerHTML = `<form class="modal"><div class="row"><h2 class="grow">${esc(title)}</h2><button type="button" class="btn ghost" data-act="closeModal" aria-label="Close">✕</button></div>
+    ${body}<div class="err" id="merr"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:8px">${o.extra || ''}${onSubmit ? `<button class="btn pri" id="mok">${esc(o.ok || 'Save')}</button>` : ''}</div></form>`;
+  document.body.append(ov); modalSubmit = onSubmit;
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
+  $('form', ov).addEventListener('submit', async e => {
+    e.preventDefault(); if (!modalSubmit) return;
+    const btn = $('#mok'); btn.disabled = true;
+    try { const r = await modalSubmit(new FormData(e.target), e.target); if (r !== false) closeModal(); }
+    catch (x) { const m = $('#merr'); if (m) m.textContent = x.message || String(x); }
+    if (btn.isConnected) btn.disabled = false;
+  });
+  const f = $('input:not([type=checkbox])', ov); if (f && !o.noFocus) f.focus();
+}
+function closeModal() { const o = $('#ov'); if (o) o.remove(); modalSubmit = null; }
+
+/* The apps, in display order. `load` returns {num, cls, lbl, sub} for the app's headline number, or null when this person
+   has no access (the app is then left out). If a number cannot be fetched the app still shows, without a number. */
+const APP_DESC = { threads: 'Chat, tasks, meetings, notes and files for the whole team.', 'ads-control': 'Meta ads against real stock, the ad product scorer and audience segments.',
+  sales: 'Sales, replenishment, inwards and stock aging.', production: 'Factory planning and tracking, step by step.', attendance: 'Punch in and out, leave and shifts for store teams.',
+  stock: 'Search or scan a tag to see stock at every location.' };
 const APPS = [
   { key: 'threads', name: 'Threads', url: 'https://threads.mulmul.co/', load: async () => {
       const [t, n] = await Promise.all([
@@ -188,56 +272,285 @@ const APPS = [
     } },
 ];
 
-function tile(a, d) {
-  const loading = d === undefined, x = d || {};
-  return `<a class="tile${loading ? ' load' : ''}" id="t-${a.key}" href="${a.url}"><div class="name">${esc(a.name)}<span class="go">Open →</span></div>
-    ${loading ? '<div class="num">···</div>' : x.num != null ? `<div class="num ${x.cls || ''}">${esc(x.num)}</div><div class="lbl">${esc(x.lbl || '')}</div>` : ''}
-    <div class="sub">${loading ? '' : x.sub || (x.num == null ? 'Open to see the details' : '')}</div></a>`;
-}
+const mine = () => APPS.filter(a => !a.gated || admin || access.has(a.key));
+const shown = () => mine().filter(a => S.nums[a.key] !== null);      // null means "no access": leave the app out
 
-async function load() {
-  const { data: prof } = await sb.from('profiles').select('full_name,email,role').eq('id', uid).maybeSingle();
-  me = prof || { full_name: '', email: '' }; admin = ['founder', 'admin'].includes(me.role);
+/* ---------- loading ---------- */
+async function loadBase() {
+  const [p, t, m, o] = await Promise.all([sb.from('profiles').select('*'), sb.from('teams').select('*').order('name'),
+    sb.from('team_members').select('*'), sb.from('org_settings').select('*').maybeSingle()]);
+  S.profiles = Object.fromEntries((p.data || []).map(x => [x.id, x]));
+  me = S.profiles[uid] || me || { full_name: '', email: '' };
+  S.teams = t.data || []; S.tm = m.data || []; S.org = o.data || {};
+  admin = ['founder', 'admin'].includes(me.role);
+}
+async function loadNums() {
+  S.nums = {}; S.sec = {};
+  await Promise.all(mine().map(async a => { let d; try { d = await a.load(); } catch (e) { d = {}; } S.nums[a.key] = d; }));
+  S.numsAt = Date.now();
+  if (S.view === 'overview' || S.view === 'dashboards') render();
+}
+async function start() {
+  await loadBase();
+  if (!me.active) { $('#app').innerHTML = '<div class="view"><div class="card"><h2>Waiting for approval</h2><p class="mut">Your account has been created. An admin needs to approve it before you can use Mulmul Home.</p><button class="btn" data-act="signOut">Sign out</button></div></div>'; return; }
   if (!admin) { const { data } = await sb.from('dash_access').select('dashboard').eq('user_id', uid); access = new Set((data || []).map(r => r.dashboard)); }
-  $('#who').textContent = me.full_name || me.email || '';
   // Usage tracking: record one open per browser session, so founders and admins can see which apps are used.
   try { if (sessionStorage.getItem('mm_open') !== uid) { sessionStorage.setItem('mm_open', uid); sb.rpc('log_app_open', { p_app: 'home' }).then(() => {}, () => {}); } } catch (e) {}
-  $('#hello').textContent = 'Namaste ' + ((me.full_name || '').split(' ')[0] || '');
-  // Dashboards that need a tick in Threads Admin are left out up front; the rest decide for themselves when they load.
-  const mine = APPS.filter(a => !a.gated || admin || access.has(a.key));
-  $('#tiles').innerHTML = mine.map(a => tile(a)).join('');
-  $('#sync').textContent = 'Loading today’s numbers…';
-  await Promise.all(mine.map(async a => {
-    let d; try { d = await a.load(); } catch (e) { d = {}; }                       // number unavailable: keep the tile, drop the number
-    const el = document.getElementById('t-' + a.key); if (!el) return;
-    if (d === null) el.remove(); else el.outerHTML = tile(a, d);
-  }));
-  if (admin) usage().catch(() => {});
-  $('#sync').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST }) + ' · updated ' + hm(Date.now());
+  route();
+  loadNums().catch(() => {});
 }
 
-/* Usage, for founders and admins only: which apps are opened, by how many people, and who has been active. */
-const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', attendance: 'Attendance' };
-async function usage() {
-  const { data: u, error } = await sb.rpc('app_usage', { p_days: 30 }); if (error || !u) return;
-  const el = $('#usage'), when = ts => ts ? ago(ts) + ' ago' : '–';
-  const seen = new Set(u.apps.map(a => a.app)), apps = u.apps.concat(Object.keys(APP_NAME).filter(k => !seen.has(k)).map(k => ({ app: k, people_7d: 0, people: 0, opens_7d: 0 })));
-  const stores7 = u.stores.filter(s => s.store !== 'NONE').length;
-  el.innerHTML = `<h2>Usage, last 30 days</h2><p class="mut small">Counted since ${u.since ? dm(u.since) : 'today'}. ${num(u.staff)} active people in Threads. Only founders and admins see this.</p>
-    <div class="tw"><table><thead><tr><th>App</th><th class="r">People, 7 days</th><th class="r">People, 30 days</th><th class="r">Opens, 7 days</th><th class="r">Last opened</th></tr></thead><tbody>
-    ${apps.map(a => `<tr><td>${esc(APP_NAME[a.app] || a.app)}</td><td class="r">${num(a.people_7d)}</td><td class="r">${num(a.people)}</td><td class="r">${num(a.opens_7d)}</td><td class="r">${when(a.last_at)}</td></tr>`).join('')}
-    <tr><td>Stock Lookup <span class="mut">(by store, no sign-in)</span></td><td class="r">–</td><td class="r">${num(stores7)} store${stores7 === 1 ? '' : 's'}</td><td class="r">–</td><td class="r">${when(u.stores.map(s => s.last_at).sort().pop())}</td></tr></tbody></table></div>
-    <details><summary>By person (${num(u.people.length)})</summary><div class="tw"><table><thead><tr><th>Person</th><th class="r">Days active</th><th>Apps (days used)</th><th class="r">Last seen</th></tr></thead><tbody>
-    ${u.people.map(p => `<tr><td>${esc(p.name || '')}</td><td class="r">${num(p.days)}</td><td>${Object.entries(p.apps || {}).sort((a, b) => b[1] - a[1]).map(([k, d]) => esc(APP_NAME[k] || k) + ' ' + num(d)).join(' · ')}</td><td class="r">${when(p.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nobody yet.</td></tr>'}</tbody></table></div></details>
-    <details><summary>Stock Lookup by store (${num(u.stores.length)})</summary><div class="tw"><table><thead><tr><th>Store</th><th class="r">Days used</th><th class="r">Opens</th><th class="r">Last opened</th></tr></thead><tbody>
-    ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">No opens yet.</td></tr>'}</tbody></table></div></details>`;
-  el.hidden = false;
+/* ---------- shell ---------- */
+const ICO = {
+  overview: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  dashboards: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  admin: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>',
+  theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+  out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+};
+const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+const NAV = () => [['overview', 'Overview'], ['dashboards', 'Dashboards'], ['people', 'People']].concat(admin ? [['admin', 'Admin']] : []);
+function renderShell() {
+  const nav = NAV();
+  $('#app').innerHTML = `<nav class="side"><div class="brand">Mulmul<small>Home</small></div>
+    ${nav.map(([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
+    <div class="navsep"></div>
+    <button class="nav" data-act="refresh">${ico('refresh')}<span>Refresh app</span></button>
+    <button class="nav" data-act="theme">${ico('theme')}<span>Theme: ${themeName()}</span></button>
+    <button class="nav" data-act="signOut">${ico('out')}<span>Sign out</span></button>
+    <div class="me"><b>${esc(me.full_name || me.email || '')}</b><br><span>${esc(me.role || '')}</span></div></nav>
+    <div class="main"><div class="mtop"><b>Mulmul</b><button class="btn sm" data-act="refresh" title="Refresh" aria-label="Refresh">↻</button><button class="btn sm" data-act="theme" title="Theme">${themeName()}</button><button class="btn sm" data-act="signOut">Sign out</button></div>
+      <div class="view" id="view"></div></div>
+    <nav class="tabbar">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
+}
+const VIEWS = {};
+function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && (v !== 'admin' || admin) ? v : 'overview'; renderShell(); render(); }
+function render() { const el = $('#view'); if (el) VIEWS[S.view](el); }
+window.addEventListener('hashchange', route);
+
+/* ---------- overview: every number in one place ---------- */
+const stat = (a, d) => {
+  const loading = d === undefined, x = d || {};
+  return `<a class="stat${loading ? ' load' : ''}" href="${a.url}" title="Open ${esc(a.name)}"><span class="name">${esc(a.name)}</span>
+    ${loading ? '<span class="num">···</span>' : x.num != null ? `<span class="num ${x.cls || ''}">${esc(x.num)}</span><span class="lbl">${esc(x.lbl || '')}</span>` : `<span class="lbl mut" style="margin-top:8px">${x.sub || 'Open to see the details'}</span>`}</a>`;
+};
+const plain = (n, l, cls = '') => `<div class="stat"><span class="num ${cls}">${esc(n)}</span><span class="lbl">${esc(l)}</span></div>`;
+const tbl = (rows, cols) => `<div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] || ''}">${esc(r[c[0]])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="empty">No data yet</td></tr>`}</tbody></table></div>`;
+async function salesRpc(name, args) {
+  const tok = (await sb.auth.getSession()).data.session.access_token;
+  const r = await fetch(SALES_URL + '/functions/v1/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ op: 'rpc', name, args }) });
+  if (r.status === 403) return null; if (!r.ok) throw new Error('sales ' + r.status); return r.json();
+}
+/* Each section returns its HTML, or '' when this person has no access or there is nothing to show. */
+const SECTIONS = {
+  sales: async () => {
+    if (!(admin || access.has('sales'))) return '';
+    const rows = await salesRpc('dashboard_period_daily', { d_from: dayAgo(7), d_to: dayAgo(1) }); if (!rows) return '';
+    const chans = [...new Set(rows.map(r => r.channel))].sort(), by = {};
+    rows.forEach(r => { (by[r.sale_date] = by[r.sale_date] || {})[r.channel] = (+r.units || 0); });
+    const days = Object.keys(by).sort().reverse(), sum = d => chans.reduce((s, c) => s + (by[d][c] || 0), 0), tot = c => days.reduce((s, d) => s + (by[d][c] || 0), 0);
+    return `<h2>Sales, last 7 days</h2><p class="mut sm">Units sold per day. <a href="https://sales.mulmul.co/">Open Sales</a> for styles, stores and replenishment.</p>
+      <div class="tw"><table><thead><tr><th>Day</th>${chans.map(c => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+      ${days.map(d => `<tr><td class="nw">${wd(d)}</td>${chans.map(c => `<td class="r">${num(by[d][c])}</td>`).join('')}<td class="r"><b>${num(sum(d))}</b></td></tr>`).join('') || `<tr><td colspan="${chans.length + 2}" class="empty">No sales recorded</td></tr>`}
+      ${days.length ? `<tr><td><b>7 days</b></td>${chans.map(c => `<td class="r"><b>${num(tot(c))}</b></td>`).join('')}<td class="r"><b>${num(days.reduce((s, d) => s + sum(d), 0))}</b></td></tr>` : ''}</tbody></table></div>`;
+  },
+  ads: async () => {
+    if (!(admin || access.has('ads-control'))) return '';
+    const { data, error } = await sb.from('dash_docs').select('data').eq('dashboard', 'ads-control').eq('name', 'daily').maybeSingle();
+    if (error) throw error; const d = data && data.data; if (!d) return '';
+    const rank = l => ({ stop: 0, hold: 1 }[String(l || '').toLowerCase()] ?? 2), al = (Array.isArray(d.alerts) ? d.alerts : []).slice().sort((a, b) => rank(a.level) - rank(b.level) || (b.spend || 0) - (a.spend || 0));
+    const pill = l => `<span class="pill ${rank(l) === 0 ? 'bad' : rank(l) === 1 ? 'warn' : ''}">${esc(l || '')}</span>`;
+    return `<h2>Ad alerts, ${dm(d.day)}</h2><p class="mut sm">${esc(Array.isArray(d.headline) ? d.headline[0] || '' : '')} <a href="https://ads.mulmul.co/">Open Ads Control</a> to act.</p>
+      <div class="tw"><table><thead><tr><th>Level</th><th>Product</th><th class="r">Spend</th><th class="r">On hand</th><th class="r">In production</th></tr></thead><tbody>
+      ${al.slice(0, 8).map(a => `<tr><td>${pill(a.level)}</td><td>${esc(a.product || a.ad || '')}</td><td class="r">${rupees(+a.spend || 0)}</td><td class="r">${a.stock == null ? '–' : num(a.stock)}</td><td class="r">${a.production == null ? '–' : num(a.production)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No alerts. Every advertised product has stock.</td></tr>'}</tbody></table></div>
+      ${al.length > 8 ? `<p class="mut sm" style="margin-top:8px">${al.length - 8} more in Ads Control.</p>` : ''}`;
+  },
+  low: async () => {
+    const { data: l, error } = await sb.rpc('home_low_stock'); if (error) throw error; if (!l) return '';
+    return `<h2>Low stock</h2><p class="mut sm">${num(l.count)} product${l.count === 1 ? '' : 's'} sold in the last 7 days and have under 7 days of stock left at that pace; ${num(l.no_production)} with nothing in production.${l.updated ? ' Checked ' + ago(l.updated) + ' ago.' : ''}</p>
+      <div class="tw"><table><thead><tr><th>Product</th><th class="r">Left</th><th class="r">Sold, 7 days</th><th class="r">In production</th></tr></thead><tbody>
+      ${l.rows.map(r => `<tr><td>${esc(r.name || '')}</td><td class="r">${num(r.stock)}</td><td class="r">${num(r.u7)}</td><td class="r">${r.pr ? num(r.pr) : '<span class="pill bad">None</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing is running low.</td></tr>'}</tbody></table></div>
+      ${l.count > l.rows.length ? `<p class="mut sm" style="margin-top:8px">Showing ${l.rows.length} of ${num(l.count)}, those with nothing in production first.</p>` : ''}`;
+  },
+  team: async () => {
+    if (!admin) return '';
+    const { data: o, error } = await sb.rpc('founder_overview'); if (error) throw error; if (!o) return '';
+    return `<h2>Team and tasks</h2><p class="mut sm">From Threads. Only founders and admins see this.</p>
+      <div class="stats" style="margin-bottom:14px">${plain(num(o.users), 'Active people')}${plain(num(o.pending), 'Awaiting approval', o.pending ? 'warn' : '')}${plain(num(o.messages_7d), 'Messages, last 7 days')}
+        ${plain(num(o.open_tasks), 'Open tasks')}${plain(num(o.overdue), 'Overdue tasks', o.overdue ? 'bad' : '')}${plain(num(o.done_7d), 'Tasks done, last 7 days', 'ok')}${plain(num(o.meetings_7d), 'Meetings, next 7 days')}</div>
+      <div class="grid g2"><div class="card"><h3>Tasks by team</h3>${tbl(o.by_team || [], [['name', 'Team'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
+      <div class="card"><h3>Tasks by person</h3>${tbl(o.by_person || [], [['name', 'Person'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
+      <div class="card"><h3>Most active channels</h3>${tbl(o.channels || [], [['name', 'Channel'], ['messages_7d', 'Messages 7d', 'r']])}</div></div>`;
+  },
+  usage: async () => {
+    if (!admin) return '';
+    const { data: u, error } = await sb.rpc('app_usage', { p_days: 30 }); if (error) throw error; if (!u) return '';
+    const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', attendance: 'Attendance' };
+    const when = ts => ts ? ago(ts) + ' ago' : '–', seen = new Set(u.apps.map(a => a.app));
+    const apps = u.apps.concat(Object.keys(APP_NAME).filter(k => !seen.has(k)).map(k => ({ app: k, people_7d: 0, people: 0, opens_7d: 0 })));
+    const stores = u.stores.filter(s => s.store !== 'NONE').length;
+    return `<h2>App usage, last 30 days</h2><p class="mut sm">Counted since ${u.since ? dm(u.since) : 'today'}. ${num(u.staff)} active people in total. Only founders and admins see this.</p>
+      <div class="tw"><table><thead><tr><th>App</th><th class="r">People, 7 days</th><th class="r">People, 30 days</th><th class="r">Opens, 7 days</th><th class="r">Last opened</th></tr></thead><tbody>
+      ${apps.map(a => `<tr><td>${esc(APP_NAME[a.app] || a.app)}</td><td class="r">${num(a.people_7d)}</td><td class="r">${num(a.people)}</td><td class="r">${num(a.opens_7d)}</td><td class="r">${when(a.last_at)}</td></tr>`).join('')}
+      <tr><td>Stock Lookup <span class="mut">(by store, no sign-in)</span></td><td class="r">–</td><td class="r">${num(stores)} store${stores === 1 ? '' : 's'}</td><td class="r">–</td><td class="r">${when(u.stores.map(s => s.last_at).sort().pop())}</td></tr></tbody></table></div>
+      <details><summary>By person (${num(u.people.length)})</summary><div class="tw"><table><thead><tr><th>Person</th><th class="r">Days active</th><th>Apps (days used)</th><th class="r">Last seen</th></tr></thead><tbody>
+      ${u.people.map(p => `<tr><td>${esc(p.name || '')}</td><td class="r">${num(p.days)}</td><td>${Object.entries(p.apps || {}).sort((a, b) => b[1] - a[1]).map(([k, d]) => esc(APP_NAME[k] || k) + ' ' + num(d)).join(' · ')}</td><td class="r">${when(p.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nobody yet.</td></tr>'}</tbody></table></div></details>
+      <details><summary>Stock Lookup by store (${num(u.stores.length)})</summary><div class="tw"><table><thead><tr><th>Store</th><th class="r">Days used</th><th class="r">Opens</th><th class="r">Last opened</th></tr></thead><tbody>
+      ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No opens yet.</td></tr>'}</tbody></table></div></details>`;
+  },
+};
+VIEWS.overview = el => {
+  const apps = shown();
+  el.innerHTML = `<h1>Namaste ${esc((me.full_name || '').split(' ')[0] || '')}</h1>
+    <div class="sync">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST })}${S.numsAt ? ' · updated ' + hm(S.numsAt) : ' · loading today’s numbers…'}</div>
+    <div class="stats">${apps.map(a => stat(a, S.nums[a.key])).join('')}</div>
+    ${Object.keys(SECTIONS).map(k => `<section class="sec" id="sec-${k}" hidden></section>`).join('')}`;
+  // Sections are fetched once per refresh and re-used when the page is drawn again.
+  Object.keys(SECTIONS).forEach(k => {
+    S.sec = S.sec || {}; S.sec[k] = S.sec[k] || SECTIONS[k]().catch(() => '');
+    S.sec[k].then(html => { const s = document.getElementById('sec-' + k); if (s && html) { s.innerHTML = html; s.hidden = false; } });
+  });
+};
+
+/* ---------- dashboards: a tile for each app this person can open ---------- */
+VIEWS.dashboards = el => {
+  const apps = shown();
+  el.innerHTML = `<h1>Dashboards</h1><div class="sync">Each app opens in this tab and asks for your sign-in the first time. The house icon in each app brings you back here.</div>
+    <div class="grid g3">${apps.map(a => { const d = S.nums[a.key], loading = d === undefined, x = d || {};
+      return `<a class="tile${loading ? ' load' : ''}" href="${a.url}"><div class="name">${esc(a.name)}<span class="go">Open →</span></div><div class="desc">${esc(APP_DESC[a.key] || '')}</div>
+        ${loading ? '<div class="num">···</div>' : x.num != null ? `<div class="num ${x.cls || ''}">${esc(x.num)}</div><div class="lbl">${esc(x.lbl || '')}</div>` : ''}
+        <div class="sub">${loading ? '' : x.sub || ''}</div></a>`; }).join('')}</div>`;
+};
+
+/* ---------- people: directory and teams ---------- */
+VIEWS.people = el => {
+  el.innerHTML = `<h1>People & teams</h1><div class="sync">${num(people().length)} people, ${num(S.teams.length)} team${S.teams.length === 1 ? '' : 's'}.</div>
+    <div class="grid g2"><div class="card"><h3>Directory</h3>${people().map(p => `<div class="item"><div class="av">${esc(ini(p.id))}</div><div class="grow"><b>${esc(p.full_name)}</b> <span class="pill">${esc(p.role)}</span>
+      <div class="sm mut">${esc(p.title || '')}${p.title ? ' · ' : ''}${esc(p.email)}</div>
+      <div class="sm mut">${S.teams.filter(t => t.head_id === p.id || S.tm.some(m => m.team_id === t.id && m.user_id === p.id)).map(t => esc(t.name)).join(', ')}</div></div>
+      ${p.id === uid ? '<button class="btn sm" data-act="editMe">Edit</button>' : ''}</div>`).join('')}</div>
+    <div class="card"><h3>Teams</h3>${S.teams.map(t => { const ms = S.tm.filter(m => m.team_id === t.id);
+      return `<div class="item"><div class="grow"><b>${esc(t.name)}</b> <span class="pill">${esc(t.kind)}</span>
+        <div class="sm">Head POC: ${t.head_id ? `<b>${esc(nm(t.head_id))}</b>` : '<span class="mut">not set</span>'}</div>
+        <div class="sm mut">${ms.length} member${ms.length === 1 ? '' : 's'}${ms.length ? ': ' + ms.map(m => esc(nm(m.user_id))).join(', ') : ''}</div></div>
+        ${admin || t.head_id === uid ? `<button class="btn sm" data-act="teamMembers" data-id="${t.id}">Members</button>` : ''}</div>`; }).join('') || '<div class="empty">No teams yet' + (admin ? '. Create them in Admin.' : '') + '</div>'}</div></div>`;
+};
+
+/* ---------- admin (founders and admins): people and access, teams, settings, audit log ---------- */
+const DASH = [['ads-control', 'Ads Control'], ['sales', 'Sales & Replenishment'], ['production', 'Production']];
+VIEWS.admin = async el => {
+  if (!admin) { location.hash = '#overview'; return; }
+  await loadBase();
+  const tabs = [['users', 'People & access'], ['teams', 'Teams'], ['settings', 'Settings'], ['audit', 'Audit log']];
+  let body = '';
+  if (S.adminTab === 'users') {
+    const all = Object.values(S.profiles).sort((a, b) => (a.active - b.active) || a.full_name.localeCompare(b.full_name));
+    const roles = me.role === 'founder' ? ['founder', 'admin', 'head', 'member'] : ['admin', 'head', 'member'];
+    const { data: dashRows } = await sb.from('dash_access').select('user_id,dashboard');
+    const dashHas = new Set((dashRows || []).map(r => r.user_id + '|' + r.dashboard));
+    body = `<div style="margin-bottom:10px"><button class="btn pri" data-act="invite">+ Add person</button></div><div class="card tw"><table><thead><tr><th>Person</th><th>Role</th><th>Job title</th><th>Assistant</th><th>Dashboards</th><th>Access</th></tr></thead><tbody>${all.map(p => {
+      const locked = p.id === uid || (p.role === 'founder' && me.role !== 'founder'), top = ['founder', 'admin'].includes(p.role);
+      return `<tr><td><b>${esc(p.full_name)}</b><div class="sm mut">${esc(p.email)}</div></td>
+        <td>${locked ? `<span class="pill">${esc(p.role)}</span>` : `<select style="width:auto" data-chg="setRole" data-id="${p.id}">${opts(roles.map(r => ({ id: r, name: r })), p.role)}</select>`}</td>
+        <td>${esc(p.title || '')}</td>
+        <td>${top ? '<span class="pill">Included</span>' : `<label class="chk"><input type="checkbox" data-chg="setAI" data-id="${p.id}" ${p.ai_access ? 'checked' : ''}> Allow</label>`}</td>
+        <td>${top ? '<span class="pill">All</span>' : DASH.map(([k, l]) => `<label class="chk"><input type="checkbox" data-chg="setDash" data-id="${p.id}" data-dash="${k}" ${dashHas.has(p.id + '|' + k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</td>
+        <td class="nw">${locked ? '<span class="pill ok">Active</span>' : p.active ? `${p.invited_at && !p.joined_at ? `<span class="pill warn">Invited</span> <button class="btn sm" data-act="reinvite" data-id="${p.id}">Send again</button>` : '<span class="pill ok">Active</span>'} <button class="btn sm danger" data-act="setActive" data-id="${p.id}" data-v="0">Remove access</button>` : `<span class="pill warn">Pending</span> <button class="btn sm pri" data-act="setActive" data-id="${p.id}" data-v="1">Approve</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+  } else if (S.adminTab === 'teams') {
+    body = `<div style="margin-bottom:10px"><button class="btn pri" data-act="teamEdit">+ New team</button></div><div class="card tw"><table><thead><tr><th>Team</th><th>Type</th><th>Head POC</th><th class="r">Members</th><th></th></tr></thead><tbody>
+      ${S.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.kind)}</td><td>${t.head_id ? esc(nm(t.head_id)) : '<span class="mut">not set</span>'}</td><td class="r">${S.tm.filter(m => m.team_id === t.id).length}</td>
+        <td class="nw"><button class="btn sm" data-act="teamEdit" data-id="${t.id}">Edit</button> <button class="btn sm" data-act="teamMembers" data-id="${t.id}">Members</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No teams yet</td></tr>'}</tbody></table></div>`;
+  } else if (S.adminTab === 'settings') {
+    body = `<form class="card" id="setf" style="max-width:480px"><label>Company name</label><input name="org_name" value="${esc(S.org.org_name || '')}" required>
+      <label>Company-wide Google Drive folder link (optional)</label><input name="drive" value="${S.org.drive_folder_id ? 'https://drive.google.com/drive/folders/' + esc(S.org.drive_folder_id) : ''}" placeholder="Paste a Drive folder link">
+      <label>Work email domain</label><input name="allowed_domain" value="${esc(S.org.allowed_domain || '')}" placeholder="e.g. yourcompany.com">
+      <p class="sm mut">People who sign up with this domain get in straight away. Everyone else waits for an admin to approve them. Leave blank to approve every sign-up by hand.</p>
+      <button class="btn pri">Save</button></form>`;
+  } else {
+    const { data } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
+    body = `<div class="card tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>${(data || []).map(a => `<tr><td class="sm nw">${dt(a.created_at)}</td><td>${a.actor_id ? esc(nm(a.actor_id)) : 'System'}</td><td>${esc(String(a.action || '').toLowerCase())} ${esc(String(a.entity || '').replace('_', ' '))}</td>
+      <td class="sm mut">${esc(a.detail?.name || a.detail?.full_name || a.detail?.title || (a.detail?.user_id ? nm(a.detail.user_id) : '') || '')}${a.action === 'INVITE' ? ' · ' + esc(a.detail?.email || '') : a.entity === 'profiles' ? ` · ${esc(a.detail?.role)} · ${a.detail?.active ? 'active' : 'no access'}` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing logged yet</td></tr>'}</tbody></table></div>`;
+  }
+  if (S.view !== 'admin') return;                                                   // the person moved on while this was loading
+  el.innerHTML = `<h1 style="margin-bottom:14px">Admin</h1><div class="tabs">${tabs.map(([k, l]) => `<span class="tab ${S.adminTab === k ? 'on' : ''}" data-act="adminTab" data-t="${k}" role="button" tabindex="0">${l}</span>`).join('')}</div>${body}`;
+  const sf = $('#setf'); if (sf) sf.addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(sf);
+    const { error } = await sb.from('org_settings').update({ org_name: f.get('org_name').trim(), allowed_domain: f.get('allowed_domain').trim().replace(/^@/, '').toLowerCase() || null, drive_folder_id: driveId(f.get('drive')) }).eq('id', true);
+    if (!fail(error)) { toast('Settings saved'); await loadBase(); } });
+};
+async function sendInvite(body) {
+  const { data, error } = await sb.functions.invoke('invite', { body });
+  if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (x) {} throw new Error(m); }
+  if (data && data.error) throw new Error(data.error);
+  await loadBase();
+  if (data.emailed) { closeModal(); toast('Invite emailed to ' + body.email); if (S.view === 'admin') render(); return; }
+  modal('Invite ready: send this link', `<p>${esc(body.full_name || body.email)} has been added, but the invite email could not be sent automatically${data.mail_error ? ' (' + esc(data.mail_error) + ')' : ''}.</p>
+    <p>Copy this one-time link and send it to <b>${esc(body.email)}</b> yourself. Opening it lets them set their password and get in. Treat it like a password: send it only to them.</p>
+    <input id="invlink" readonly value="${esc(data.link)}">`, null, { noFocus: true, extra: '<button type="button" class="btn pri" data-act="copyLink">Copy link</button>' });
+  $('#invlink')?.addEventListener('focus', e => e.target.select());
+  if (S.view === 'admin') render();
+}
+function teamMembersModal(id) {
+  const t = team(id), cur = S.tm.filter(m => m.team_id === id).map(m => m.user_id);
+  modal(t.name + ' members', `<div class="pick">${people().map(p => `<label><input type="checkbox" name="m" value="${p.id}" ${cur.includes(p.id) ? 'checked' : ''}> ${esc(p.full_name)}</label>`).join('')}</div>`, async f => {
+    const want = f.getAll('m'), add = want.filter(u => !cur.includes(u)), rem = cur.filter(u => !want.includes(u));
+    if (add.length) { const r = await sb.from('team_members').insert(add.map(u => ({ team_id: id, user_id: u }))); if (r.error) throw r.error; }
+    if (rem.length) { const r = await sb.from('team_members').delete().eq('team_id', id).in('user_id', rem); if (r.error) throw r.error; }
+    await loadBase(); render(); toast('Team updated');
+  });
 }
 
+/* ---------- actions ---------- */
+const A = {
+  go: el => { location.hash = '#' + el.dataset.v; },
+  refresh: async () => { toast('Refreshing…'); await loadBase(); renderShell(); render(); loadNums().catch(() => {}); },
+  theme: () => nextTheme(),
+  signOut: async () => { await sb.auth.signOut(); location.reload(); },
+  closeModal: () => closeModal(),
+  adminTab: el => { S.adminTab = el.dataset.t; render(); },
+  invite: () => { const roles = me.role === 'founder' ? ['member', 'head', 'admin', 'founder'] : ['member', 'head', 'admin'];
+    modal('Add a person', `<label>Work email</label><input name="email" type="email" required placeholder="name@mulmul.co">
+      <label>Full name</label><input name="full_name" required>
+      <div class="row wrap"><div class="grow"><label>Job title</label><input name="title"></div>
+        <div class="grow"><label>Role</label><select name="role">${opts(roles.map(r => ({ id: r, name: r })), 'member')}</select></div></div>
+      ${S.teams.length ? `<label>Teams</label><div class="pick">${S.teams.map(t => `<label><input type="checkbox" name="team" value="${t.id}"> ${esc(t.name)}</label>`).join('')}</div>` : ''}
+      <p class="sm mut">They get an email invite, accept it, and set their own password in Threads. People with a mulmul.co Google account can also just use Continue with Google.</p>`,
+      async f => { await sendInvite({ email: f.get('email').trim(), full_name: f.get('full_name').trim(), title: f.get('title').trim(), role: f.get('role'), team_ids: f.getAll('team') }); return false; }, { ok: 'Send invite' }); },
+  reinvite: async el => { const p = P(el.dataset.id); toast('Sending…'); try { await sendInvite({ email: p.email, full_name: p.full_name, title: p.title || '', role: p.role, team_ids: [] }); } catch (x) { toast(x.message || String(x)); } },
+  copyLink: async () => { try { await navigator.clipboard.writeText($('#invlink').value); toast('Link copied'); } catch (x) { $('#invlink').select(); toast('Press Ctrl+C / long-press to copy'); } },
+  editMe: () => modal('My profile', `<label>Full name</label><input name="full_name" required value="${esc(me.full_name)}"><label>Job title</label><input name="title" value="${esc(me.title || '')}">`, async f => {
+    const { error } = await sb.from('profiles').update({ full_name: f.get('full_name').trim(), title: f.get('title').trim() || null }).eq('id', uid); if (error) throw error; await loadBase(); renderShell(); render(); }),
+  setActive: async el => { const { error } = await sb.from('profiles').update({ active: el.dataset.v === '1' }).eq('id', el.dataset.id); if (!fail(error)) { toast(el.dataset.v === '1' ? 'Approved' : 'Access removed'); render(); } },
+  teamEdit: el => { const t = el.dataset.id ? team(el.dataset.id) : null;
+    modal(t ? 'Edit team' : 'New team', `<label>Name</label><input name="name" required value="${esc(t?.name || '')}" placeholder="e.g. Marketing, Store – Khan Market">
+      <label>Type</label><select name="kind">${opts(['department', 'store', 'project'].map(x => ({ id: x, name: x })), t?.kind || 'department')}</select>
+      <label>Head POC</label><select name="head_id">${opts(people().map(p => ({ id: p.id, name: p.full_name })), t?.head_id, 'Not set')}</select>
+      <label>Google Drive folder link (optional)</label><input name="drive" value="${t?.drive_folder_id ? 'https://drive.google.com/drive/folders/' + esc(t.drive_folder_id) : ''}" placeholder="Paste the team's Drive folder link">
+      <p class="sm mut">When set, this team's Files tab in Threads shows that folder and uploads go into it. Share the folder with the team in Google Drive.</p>`, async f => {
+      const dv = f.get('drive').trim(); if (dv && !driveId(dv)) throw new Error('That does not look like a Google Drive folder link');
+      const row = { name: f.get('name').trim(), kind: f.get('kind'), head_id: f.get('head_id') || null, drive_folder_id: driveId(dv) };
+      const { error } = t ? await sb.from('teams').update(row).eq('id', t.id) : await sb.from('teams').insert(row); if (error) throw error; toast('Team saved'); render(); },
+      { extra: t ? `<button type="button" class="btn danger" data-act="teamDel" data-id="${t.id}">Delete team</button>` : '' }); },
+  teamDel: async el => { if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Tap again to delete'; return; }
+    const { error } = await sb.from('teams').delete().eq('id', el.dataset.id); if (fail(error)) return; closeModal(); toast('Team deleted'); render(); },
+  teamMembers: el => teamMembersModal(el.dataset.id),
+};
+const C = {
+  setDash: async el => { const q = el.checked ? sb.from('dash_access').insert({ user_id: el.dataset.id, dashboard: el.dataset.dash, level: 'view', granted_by: uid }) : sb.from('dash_access').delete().eq('user_id', el.dataset.id).eq('dashboard', el.dataset.dash);
+    const { error } = await q; if (fail(error)) { el.checked = !el.checked; return; } toast(el.checked ? 'Dashboard access given' : 'Dashboard access removed'); },
+  setAI: async el => { const { error } = await sb.from('profiles').update({ ai_access: el.checked }).eq('id', el.dataset.id); if (fail(error)) { el.checked = !el.checked; return; } toast(el.checked ? 'Assistant allowed' : 'Assistant turned off'); },
+  setRole: async el => { const { error } = await sb.from('profiles').update({ role: el.value }).eq('id', el.dataset.id); if (!fail(error)) toast('Role updated'); render(); },
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) A[el.dataset.act](el); });
+document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && C[el.dataset.chg]) C[el.dataset.chg](el); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.tab[data-act]')) e.target.click(); if (e.key === 'Escape') closeModal(); });
+
+/* ---------- sign-in ---------- */
 function show(session) {
   uid = session ? session.user.id : null;
   $('#gate').hidden = !!session; $('#app').hidden = !session;
-  if (session) load().catch(() => { $('#sync').textContent = 'Could not load. Tap Refresh.'; });
+  if (session) start().catch(() => { $('#app').innerHTML = '<div class="view"><div class="card empty">Could not load. Check your internet and reload the page.</div></div>'; });
 }
 $('#gateForm').onsubmit = async e => {
   e.preventDefault(); $('#gateMsg').textContent = ''; $('#gateGo').disabled = true;
@@ -245,8 +558,6 @@ $('#gateForm').onsubmit = async e => {
   $('#gateGo').disabled = false; if (error) $('#gateMsg').textContent = error.message;
 };
 $('#gateGoogle').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }).then(({ error }) => { if (error) $('#gateMsg').textContent = error.message; });
-$('#signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-$('#refresh').onclick = () => load().catch(() => {});
 let shownFor;                                                                       // avoid reloading on token refresh events
 sb.auth.onAuthStateChange((_e, session) => { const id = session ? session.user.id : null; if (id !== shownFor) { shownFor = id; show(session); } });
 sb.auth.getSession().then(({ data }) => { if (shownFor === undefined) { shownFor = data.session ? data.session.user.id : null; show(data.session); } });
