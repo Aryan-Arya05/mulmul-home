@@ -430,7 +430,7 @@ VIEWS.people = el => {
     <div class="grid g2"><div class="card"><h3>Directory</h3>${people().map(p => `<div class="item"><div class="av">${esc(ini(p.id))}</div><div class="grow"><b>${esc(p.full_name)}</b> <span class="pill">${esc(p.role)}</span>
       <div class="sm mut">${esc(p.title || '')}${p.title ? ' · ' : ''}${esc(p.email)}</div>
       <div class="sm mut">${S.teams.filter(t => t.head_id === p.id || S.tm.some(m => m.team_id === t.id && m.user_id === p.id)).map(t => esc(t.name)).join(', ')}</div></div>
-      ${p.id === uid ? '<button class="btn sm" data-act="editMe">Edit</button>' : ''}</div>`).join('')}</div>
+      ${p.id === uid ? '<button class="btn sm" data-act="editMe">Edit</button> <button class="btn sm" data-act="myPw">Change password</button>' : ''}</div>`).join('')}</div>
     <div class="card"><h3>Teams</h3>${S.teams.map(t => { const ms = S.tm.filter(m => m.team_id === t.id);
       return `<div class="item"><div class="grow"><b>${esc(t.name)}</b> <span class="pill">${esc(t.kind)}</span>
         <div class="sm">Head POC: ${t.head_id ? `<b>${esc(nm(t.head_id))}</b>` : '<span class="mut">not set</span>'}</div>
@@ -457,7 +457,7 @@ VIEWS.admin = async el => {
         <td>${esc(p.title || '')}</td>
         <td>${top ? '<span class="pill">Included</span>' : `<label class="chk"><input type="checkbox" data-chg="setAI" data-id="${p.id}" ${p.ai_access ? 'checked' : ''}> Allow</label>`}</td>
         <td>${top ? '<span class="pill">All</span>' : DASH.map(([k, l]) => `<label class="chk"><input type="checkbox" data-chg="setDash" data-id="${p.id}" data-dash="${k}" ${dashHas.has(p.id + '|' + k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</td>
-        <td class="nw">${locked ? '<span class="pill ok">Active</span>' : p.active ? `${p.invited_at && !p.joined_at ? `<span class="pill warn">Invited</span> <button class="btn sm" data-act="reinvite" data-id="${p.id}">Send again</button>` : '<span class="pill ok">Active</span>'} <button class="btn sm danger" data-act="setActive" data-id="${p.id}" data-v="0">Remove access</button>` : `<span class="pill warn">Pending</span> <button class="btn sm pri" data-act="setActive" data-id="${p.id}" data-v="1">Approve</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+        <td class="nw">${locked ? '' : `<button class="btn sm" data-act="setPw" data-id="${p.id}">Set password</button> `}${locked ? '<span class="pill ok">Active</span>' : p.active ? `${p.invited_at && !p.joined_at ? `<span class="pill warn">Invited</span> <button class="btn sm" data-act="reinvite" data-id="${p.id}">Send again</button>` : '<span class="pill ok">Active</span>'} <button class="btn sm danger" data-act="setActive" data-id="${p.id}" data-v="0">Remove access</button>` : `<span class="pill warn">Pending</span> <button class="btn sm pri" data-act="setActive" data-id="${p.id}" data-v="1">Approve</button>`}</td></tr>`; }).join('')}</tbody></table></div>`;
   } else if (S.adminTab === 'teams') {
     body = `<div style="margin-bottom:10px"><button class="btn pri" data-act="teamEdit">+ New team</button></div><div class="card tw"><table><thead><tr><th>Team</th><th>Type</th><th>Head POC</th><th class="r">Members</th><th></th></tr></thead><tbody>
       ${S.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.kind)}</td><td>${t.head_id ? esc(nm(t.head_id)) : '<span class="mut">not set</span>'}</td><td class="r">${S.tm.filter(m => m.team_id === t.id).length}</td>
@@ -470,7 +470,7 @@ VIEWS.admin = async el => {
       <button class="btn pri">Save</button></form>`;
   } else {
     const { data } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
-    body = `<div class="card tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>${(data || []).map(a => `<tr><td class="sm nw">${dt(a.created_at)}</td><td>${a.actor_id ? esc(nm(a.actor_id)) : 'System'}</td><td>${esc(String(a.action || '').toLowerCase())} ${esc(String(a.entity || '').replace('_', ' '))}</td>
+    body = `<div class="card tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>${(data || []).map(a => `<tr><td class="sm nw">${dt(a.created_at)}</td><td>${a.actor_id ? esc(nm(a.actor_id)) : 'System'}</td><td>${a.action === 'PASSWORD' ? 'set a password for' : esc(String(a.action || '').toLowerCase()) + ' ' + esc(String(a.entity || '').replace('_', ' '))}</td>
       <td class="sm mut">${esc(a.detail?.name || a.detail?.full_name || a.detail?.title || (a.detail?.user_id ? nm(a.detail.user_id) : '') || '')}${a.action === 'INVITE' ? ' · ' + esc(a.detail?.email || '') : a.entity === 'profiles' ? ` · ${esc(a.detail?.role)} · ${a.detail?.active ? 'active' : 'no access'}` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing logged yet</td></tr>'}</tbody></table></div>`;
   }
   if (S.view !== 'admin') return;                                                   // the person moved on while this was loading
@@ -535,6 +535,22 @@ const A = {
   teamDel: async el => { if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Tap again to delete'; return; }
     const { error } = await sb.from('teams').delete().eq('id', el.dataset.id); if (fail(error)) return; closeModal(); toast('Team deleted'); render(); },
   teamMembers: el => teamMembersModal(el.dataset.id),
+  // Admin sets a password for someone, so they can sign in without the invite or reset email. The password goes straight
+  // to the sign-in system through the set-password function; it is not stored or logged anywhere else.
+  setPw: el => { const p = P(el.dataset.id);
+    modal('Set a password for ' + (p.full_name || p.email), `<p class="sm mut" style="margin:8px 0 0">${esc(p.email)}</p>
+      <label>New password</label><div class="row"><input name="pw" id="pwNew" type="text" required minlength="8" maxlength="72" autocomplete="off" spellcheck="false" placeholder="At least 8 characters"><button type="button" class="btn" data-act="genPw">Suggest</button></div>
+      <p class="sm mut">This replaces their current password straight away. Share it with them privately and ask them to change it after signing in (People, then Change password). The audit log records that you set it, not the password itself.</p>`,
+      async f => { const { data, error } = await sb.functions.invoke('set-password', { body: { user_id: p.id, password: f.get('pw') } });
+        if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (x) {} throw new Error(m); }
+        if (data && data.error) throw new Error(data.error);
+        toast('Password set for ' + (p.full_name || p.email)); }, { ok: 'Set password' }); },
+  genPw: () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(12)); const i = $('#pwNew'); if (i) { i.value = Array.from(r, x => A[x % A.length]).join(''); i.select(); } },
+  // Anyone can change their own password here.
+  myPw: () => modal('Change my password', `<label>New password</label><input name="p1" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      <label>Type it again</label><input name="p2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">`,
+      async f => { if (f.get('p1') !== f.get('p2')) throw new Error('The two passwords do not match.');
+        const { error } = await sb.auth.updateUser({ password: f.get('p1') }); if (error) throw error; toast('Password changed'); }, { ok: 'Change password' }),
 };
 const C = {
   setDash: async el => { const q = el.checked ? sb.from('dash_access').insert({ user_id: el.dataset.id, dashboard: el.dataset.dash, level: 'view', granted_by: uid }) : sb.from('dash_access').delete().eq('user_id', el.dataset.id).eq('dashboard', el.dataset.dash);
