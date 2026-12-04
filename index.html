@@ -271,6 +271,51 @@ details.grp:not([open]){border-bottom:1px solid var(--mm-line);padding-bottom:2p
 .gw{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 .qmore{margin:0}.qmore>summary{padding:11px 18px;border-top:1px solid var(--mm-line);font-size:13.5px}
 
+/* Pulse: four cards, one per part of the business. They arrive one after another, the figures count up and the trend lines draw in. */
+.pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:14px}
+.pc{position:relative;display:flex;flex-direction:column;gap:3px;min-height:206px;padding:16px 18px 14px;border-radius:14px;text-decoration:none;color:inherit;background:var(--mm-glass);border:1px solid var(--mm-edge);-webkit-backdrop-filter:var(--mm-blur);backdrop-filter:var(--mm-blur);box-shadow:var(--mm-hi),var(--mm-sh);overflow:hidden;animation:pc-in .5s cubic-bezier(.2,.7,.2,1) both}
+.pc:nth-child(2){animation-delay:.07s}.pc:nth-child(3){animation-delay:.14s}.pc:nth-child(4){animation-delay:.21s}
+@keyframes pc-in{from{opacity:0;transform:translateY(10px)}}
+.pc.load{animation:none;background:var(--mm-glass-2)}
+.pc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--base)}
+.pc.good:before{background:var(--ok)}.pc.warn:before{background:var(--mark)}.pc.bad:before{background:var(--bad)}
+a.pc:hover{transform:translateY(-2px);transition:transform .15s ease}
+.pc-top{display:flex;align-items:center;gap:8px}.pc-top b{font-size:14px;font-weight:650;flex:1}
+.chip{font-style:normal;font-size:12px;font-weight:650;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pc.good .chip{background:var(--ok-soft);color:var(--ok)}.pc.warn .chip{background:var(--warn-soft);color:var(--warn)}.pc.bad .chip{background:var(--bad-soft);color:var(--bad)}
+.pc-big{font-size:34px;font-weight:650;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pc-big small{font-size:13px;font-weight:500;letter-spacing:0;color:var(--mute)}
+.pc-sub{font-size:13px;color:var(--mute);min-height:19px}.pc-sub b{font-weight:650}
+.pc-read{font-size:13px;color:var(--mute);margin-top:auto;padding-top:8px;border-top:1px solid var(--mm-line)}
+.tl{display:block;width:100%;height:44px;margin:6px 0 2px;flex:none}
+.tl-l{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:tl-draw 1.3s .25s ease-out forwards}
+.tl-a{fill:var(--accent);opacity:0;animation:tl-fade .8s 1s ease forwards}
+@keyframes tl-draw{to{stroke-dashoffset:0}}@keyframes tl-fade{to{opacity:.09}}
+.cov{display:flex;gap:2px;height:10px;margin:22px 0 14px;border-radius:99px;overflow:hidden;flex:none}
+.cov i{display:block;width:0;min-width:0;transition:width .9s cubic-bezier(.2,.7,.2,1)}.cov.in i{width:var(--w)}
+.cov.big{height:18px;margin:4px 0 12px}
+.cv-out{background:var(--bad)}.cv-lt7{background:#e8833a}.cv-d7_21{background:var(--mark)}.cv-d21_60{background:#5aa9e6}.cv-gt60{background:var(--c1)}
+.covkey{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;font-size:13.5px}
+.covkey span{display:block}.covkey .sw{display:inline-block;margin-right:6px;vertical-align:1px}.covkey b{font-variant-numeric:tabular-nums}.covkey small{display:block;color:var(--mute);font-size:12px;margin-left:16px}
+/* What deserves attention: ranked, each with the size of the thing first. */
+.moves{padding:0;overflow:hidden}.moves>header{padding:16px 18px 0;margin-bottom:8px}
+.mv{display:flex;align-items:center;gap:16px;padding:13px 18px;border-top:1px solid var(--mm-line);text-decoration:none;color:inherit;position:relative;animation:pc-in .45s calc(.3s + var(--i,0) * .06s) cubic-bezier(.2,.7,.2,1) both}
+a.mv:hover{background:var(--mm-hover)}
+.mv:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--base)}
+.mv.bad:before{background:var(--bad)}.mv.warn:before{background:var(--mark)}.mv.good:before{background:var(--ok)}
+.mv-big{min-width:104px;font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mv.bad .mv-big{color:var(--bad)}.mv.good .mv-big{color:var(--ok)}
+.mv-t{flex:1;min-width:0}.mv-t b{display:block;font-weight:600}.mv-t span{font-size:13px;color:var(--mute)}
+.mv .go{font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+.house{padding:11px 18px;border-top:1px solid var(--mm-line);font-size:13px;color:var(--mute)}.house a{color:var(--accent);text-decoration:none;font-weight:600}.house a:hover{text-decoration:underline}
+.li .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:block;height:6px;border-radius:99px;background:var(--soft);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--c1);transition:width .9s cubic-bezier(.2,.7,.2,1)}.bar.in i{width:var(--w)}
+.li .x small.up{color:var(--ok)}.li .x small.down{color:var(--bad)}
+.viz-col>*{transform-box:fill-box;transform-origin:50% 100%;animation:col-rise .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes col-rise{from{transform:scaleY(0)}}
+details.grp>.panel{margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){.pc,.mv,.viz-col>*{animation:none}.tl-l{animation:none;stroke-dashoffset:0}.tl-a{animation:none;opacity:.09}.cov i,.bar i{transition:none}}
+
 @media (max-width:860px){
   .side{display:none}
   .mtop{display:flex;align-items:center;gap:6px;background:var(--card);border-bottom:1px solid var(--line);padding:9px 12px 9px 14px;position:sticky;top:0;z-index:5}
@@ -283,6 +328,7 @@ details.grp:not([open]){border-bottom:1px solid var(--mm-line);padding-bottom:2p
   .band{grid-template-columns:1fr 1fr}
   .kpi{padding:13px 14px;border-top:1px solid var(--line);margin-top:-1px}
   .kpi .v{font-size:24px}.kpi .v svg{display:none}
+  .mv{padding:12px 14px;gap:10px;flex-wrap:wrap}.mv-big{min-width:0;text-align:left;font-size:20px;flex-basis:100%}.mv .go,.mv .cta{display:none}.moves>header{padding:14px 14px 0}.panel.moves{padding:0}.pc-big{font-size:28px}
   .q{padding:11px 14px;gap:10px}.q .n{min-width:34px;font-size:20px}.q .go,.q .cta{display:none}
   .gw{grid-template-columns:1fr}
   .grp{margin-top:24px}
@@ -475,6 +521,7 @@ const ICO = {
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   admin: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   integrations: '<path d="M9 7V3M15 7V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4"/>',
+  activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>',
   theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
   out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
@@ -487,7 +534,7 @@ const ICO = {
   stock: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
 };
 const ico = (k, cls) => `<svg ${cls ? `class="${cls}" ` : ''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
-const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps'], ['people', 'People']].concat(admin ? [['admin', 'Admin'], ['integrations', 'Integrations']] : []);
+const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps'], ['people', 'People']].concat(admin ? [['activity', 'Activity'], ['admin', 'Admin'], ['integrations', 'Integrations']] : []);
 const DASH_KEYS = ['ads-control', 'sales', 'production'];                 // these become sections of this app; for now they open their own pages
 const navBtn = ([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`;
 /* The menu is in labelled groups that fold. Which groups are open is remembered on this device. */
@@ -518,7 +565,7 @@ function renderShell() {
     <nav class="tabbar" aria-label="Main menu">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
 }
 const VIEWS = {};
-function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations') || admin) ? v : 'overview'; renderShell(); render(); }
+function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations' && v !== 'activity') || admin) ? v : 'overview'; renderShell(); render(); }
 function render() { const el = $('#view'); if (el) VIEWS[S.view](el); }
 window.addEventListener('hashchange', route);
 
@@ -601,117 +648,170 @@ function vizTip(hit, on) {
 ['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const h = e.target.closest && e.target.closest('.viz-hit'); if (h) vizTip(h, true); }));
 ['pointerout', 'focusout'].forEach(ev => document.addEventListener(ev, e => { const h = e.target.closest && e.target.closest('.viz-hit'); if (h) vizTip(h, false); }));
 
-/* ---------- overview: what needs attention, the day's figures, then detail ---------- */
+/* ---------- overview: how the business is doing, what moved, and what to do about it ---------- */
 const URLS = Object.fromEntries(APPS.map(a => [a.key, a.url]));
 const ovOpen = (k, def) => { try { const m = JSON.parse(localStorage.getItem('mm_ov') || '{}'); return k in m ? m[k] : def; } catch (e) { return def; } };
 const acc = (k, title, href, go, open, body) => `<details class="grp" id="grp-${k}" data-g="${k}" hidden ${ovOpen(k, open) ? 'open' : ''}><summary><h2>${title}</h2><span class="st" id="st-${k}"></span>${href ? `<a href="${href}">${go}</a>` : ''}</summary>${body}</details>`;
 const risky = d => (Array.isArray(d && d.alerts) ? d.alerts : []).filter(a => /^(stop|hold)$/i.test(a.level || ''));
+const cr = n => n >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' cr' : n >= 1e5 ? '₹' + (n / 1e5).toFixed(1) + 'L' : inr(n);
+const pct = (a, b) => b ? Math.round(100 * (a - b) / b) : null;
+const sgn = n => (n > 0 ? '+' : '') + n + '%';
+/* A trend line that draws itself in. */
+function trend(vals, cls) {
+  const v = vals.filter(x => x != null && isFinite(x)); if (v.length < 3) return '';
+  const lo = Math.min(...v), hi = Math.max(...v), W = 220, H = 44, p = 4, x = i => p + (W - 2 * p) * i / (v.length - 1), y = n => H - p - (H - 2 * p) * (hi === lo ? .5 : (n - lo) / (hi - lo));
+  const pts = v.map((n, i) => x(i).toFixed(1) + ',' + y(n).toFixed(1)).join(' ');
+  return `<svg class="tl ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polygon class="tl-a" points="${p},${H} ${pts} ${W - p},${H}"/><polyline class="tl-l" pathLength="1" points="${pts}"/></svg>`;
+}
+/* Numbers count up once when they first appear. */
+function countUp(root) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('[data-n]').forEach(e => { const to = +e.dataset.n, f = e.dataset.f, fmt = n => f === 'cr' ? cr(n) : f === 'x' ? n.toFixed(2) : num(Math.round(n));
+    if (calm || e.dataset.done) { e.textContent = fmt(to); return; } e.dataset.done = 1; const t0 = performance.now(), dur = 900;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), ease = 1 - Math.pow(1 - k, 3); e.textContent = fmt(to * ease); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+}
+const snap = async name => { const tok = (await sb.auth.getSession()).data.session.access_token;
+  const r = await fetch(SALES_URL + '/functions/v1/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ op: 'snap', name }) }); return r.ok ? r.json() : null; };
+Object.assign(DATA, {
+  sales: () => once('sales28', async () => (admin || access.has('sales')) ? salesRpc('dashboard_period_daily', { d_from: dayAgo(28), d_to: dayAgo(1) }) : null),
+  pulse: () => once('pulse', async () => { const { data, error } = await sb.rpc('home_pulse'); if (error) throw error; return data; }),
+  launches: () => once('launches', async () => (admin || access.has('sales')) ? snap('launches') : null),
+  periods: () => once('periods', async () => { if (!(admin || access.has('ads-control'))) return null;
+    const { data, error } = await sb.from('dash_docs').select('data').eq('dashboard', 'ads-control').eq('name', 'periods').maybeSingle(); if (error) throw error; return data && data.data; }),
+});
+/* Seven days of ads against the seven before, from the day-by-day rows. Return leaves out store-visit and reach campaigns. */
+function adsWeek(P) {
+  if (!P || !Array.isArray(P.rows)) return null; const ads = P.ads || {}, rows = P.rows.filter(r => r[0] === r[1]), days = [...new Set(rows.map(r => r[0]))].sort(); if (days.length < 7) return null;
+  const buys = id => { const a = ads[id] || {}; return a.k !== 'omni' && !/awareness|reach/i.test(a.c || ''); };
+  const agg = list => rows.reduce((t, r) => { if (list.includes(r[0])) { t.spend += r[3]; t.pur += r[9]; t.val += r[10]; if (buys(r[2])) t.cs += r[3]; } return t; }, { spend: 0, pur: 0, val: 0, cs: 0 });
+  const cur = agg(days.slice(-7)), prev = days.length >= 14 ? agg(days.slice(-14, -7)) : null, per = days.slice(-14).map(d => agg([d]));
+  return { cur, prev, roas: cur.cs ? cur.val / cur.cs : null, proas: prev && prev.cs ? prev.val / prev.cs : null, series: per.map(x => x.cs ? x.val / x.cs : null), to: days[days.length - 1] };
+}
 VIEWS.overview = el => {
   el.innerHTML = `<div class="head"><div class="grow"><h1>Namaste ${esc((me.full_name || '').split(' ')[0] || '')}</h1>
-      <div class="sync">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST })}. ${S.numsAt ? 'Updated ' + hm(S.numsAt) + '.' : 'Loading today’s numbers…'}</div></div></div>
-    <section class="grp"><section class="panel queue" id="ov-queue"><header><h2>Needs attention</h2></header><div class="skel"></div></section><div class="band" id="ov-band" hidden></div></section>
-    ${acc('ads', 'Advertising', URLS['ads-control'], 'Open Ads Control', true, '<div class="grid gw"><section class="panel" id="ov-alerts" hidden></section><section class="panel" id="ov-ads" hidden></section></div>')}
-    ${acc('sales', 'Sales and stock', URLS.sales, 'Open Sales', true, '<div class="grid gw"><section class="panel" id="ov-low" hidden></section><section class="panel" id="ov-sales" hidden></section></div>')}
-    ${acc('team', 'Team', '', '', false, '<div id="ov-team"></div><div id="ov-usage"></div>')}`;
-  const put = (id, html) => { const s = document.getElementById(id); if (s && html) { s.innerHTML = html; s.hidden = false; } return s; };
+      <div class="sync">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST })}. Here is how the business is doing.</div></div></div>
+    <section class="pulse" id="ov-pulse">${[0, 1, 2, 3].map(() => '<div class="pc load"></div>').join('')}</section>
+    <section class="panel moves" id="ov-moves"><header><h2>What deserves your attention</h2></header><div class="skel"></div></section>
+    ${acc('sales', 'Sales', URLS.sales, 'Open Sales', true, '<div class="grid gw"><section class="panel" id="ov-coll" hidden></section><section class="panel" id="ov-sales" hidden></section></div>')}
+    ${acc('stock', 'Stock', URLS.sales, 'Open Sales', true, '<section class="panel" id="ov-cover" hidden></section><div class="grid g3"><section class="panel" id="ov-risk" hidden></section><section class="panel" id="ov-push" hidden></section><section class="panel" id="ov-idle" hidden></section></div>')}
+    ${acc('ads', 'Advertising', URLS['ads-control'], 'Open Ads Control', false, '<div class="grid gw"><section class="panel" id="ov-alerts" hidden></section><section class="panel" id="ov-ads" hidden></section></div>')}`;
+  const put = (id, html) => { const s = document.getElementById(id); if (s && html) { s.innerHTML = html; s.hidden = false; countUp(s); } return s; };
   const say = (k, t) => { const e = document.getElementById('st-' + k); if (e) e.textContent = t; };
-  const tidy = () => document.querySelectorAll('#view .grp>.grid').forEach(g => { const open = [...g.children].filter(c => !c.hidden).length; g.parentNode.hidden = !open; g.style.gridTemplateColumns = open === 1 ? '1fr' : ''; });
+  const tidy = () => document.querySelectorAll('#view details.grp').forEach(g => { const open = [...g.querySelectorAll('.panel')].filter(c => !c.hidden).length; g.hidden = !open;
+    g.querySelectorAll('.grid').forEach(gr => { const n = [...gr.children].filter(c => !c.hidden).length; gr.hidden = !n; gr.style.gridTemplateColumns = n === 1 ? '1fr' : ''; }); });
   tidy();
 
-  Promise.all([DATA.daily(), DATA.low(), DATA.team()]).then(([d, low, o]) => {
-    const q = [], add = (sev, n, t, s, href, go) => q.push({ sev, n, t, s, href, go }), N = S.nums, act = risky(d);
-    /* The daily report lands at about 9 am India time, so before 10 am the previous report is still the latest one. */
-    const hr = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: IST });
-    if (d && d.day < dayAgo(hr >= 10 ? 1 : 2)) add('warn', '!', 'The ads report has not updated since ' + dm(d.day), 'Ad figures on this page are from that day.', URLS['ads-control'], 'Open Ads Control');
-    if (act.length) add('bad', act.length, pl(act.length, 'advertised product is', 'advertised products are') + ' nearly out of stock', inr(act.reduce((s, a) => s + (+a.spend || 0), 0)) + ' was spent on ' + pl(act.length, 'it', 'them') + ' on ' + dm(d.day) + '.', URLS['ads-control'], 'Review ads');
-    if (N.production && N.production.raw) add('warn', N.production.raw, pl(N.production.raw, 'production step is late', 'production steps are late'), N.production.sub || '', URLS.production, 'Open Production');
-    if (low && low.no_production) add('warn', low.no_production, pl(low.no_production, 'selling product has', 'selling products have') + ' under 7 days of stock and nothing in production', num(low.count) + ' ' + pl(low.count, 'product is', 'products are') + ' running low in total.', URLS.sales, 'Open Sales');
-    if (o && o.overdue) add('warn', o.overdue, pl(o.overdue, 'task is overdue', 'tasks are overdue') + ' across the team', num(o.open_tasks) + ' open in total.', URLS.threads, 'Open Threads');
-    if (o && o.pending) add('info', o.pending, pl(o.pending, 'person is', 'people are') + ' waiting for approval', 'They cannot sign in until an admin approves them.', '#admin', 'Approve');
-    if (N.stock && N.stock.raw) add('warn', '!', 'Store stock was last updated ' + N.stock.num + ' ago', 'Stock figures may be out of date.', URLS.stock, 'Open Stock Lookup');
-    if (N.threads && N.threads.raw) add('', N.threads.raw, pl(N.threads.raw, 'open task is', 'open tasks are') + ' assigned to you', N.threads.sub || '', URLS.threads, 'Open Threads');
-    const order = { bad: 0, warn: 1, info: 2, '': 3 }; q.sort((a, b) => order[a.sev] - order[b.sev]);
-    put('ov-queue', `<header><h2>Needs attention</h2></header>` + (q.map((x, i) => `<a class="q ${x.sev}${x.sev ? '' : ' you'}" href="${x.href}"><span class="n">${esc(x.n)}</span><span class="t"><b>${esc(x.t)}</b><span>${x.s}</span></span>${i === 0 && x.sev ? `<span class="btn pri sm cta">${ctaHTML(x.go)}</span>` : `<span class="go">${esc(x.go)}</span>`}</a>`).map((h, i, all) => i === 4 && all.length > 5 ? `<details class="qmore"><summary>Show ${all.length - 4} more</summary>` + h : h).join('') + (q.length > 5 ? '</details>' : '')
-      || '<div class="q clear"><span class="t"><b>Nothing needs you right now</b><span>Stock, ads, production and tasks are all in order.</span></span></div>'));
-  });
+  Promise.all([DATA.sales(), DATA.pulse(), DATA.periods(), DATA.daily(), DATA.launches(), DATA.team(), DATA.low()]).then(([rows, pu, P, d, launches, team]) => {
+    if (!document.getElementById('ov-pulse')) return;
+    const N = S.nums, cards = [], moves = [];
+    const card = (tone, name, chip, big, sub, line, read, href) => cards.push(`<a class="pc ${tone}" href="${href}"><span class="pc-top"><b>${name}</b><i class="chip">${chip}</i></span><span class="pc-big">${big}</span><span class="pc-sub">${sub}</span>${line || '<span class="tl"></span>'}<span class="pc-read">${read}</span></a>`);
+    const move = (rank, tone, big, title, text, href, go) => moves.push({ rank, tone, big, title, text, href, go });
 
-  Promise.all([DATA.sales(), DATA.daily()]).then(([rows, d]) => {
-    const k = [], N = S.nums;
+    /* sales: last 7 days against the 7 before, by channel */
+    let sw = null;
     if (rows && rows.length) {
-      const by = {}; rows.forEach(r => { by[r.sale_date] = (by[r.sale_date] || 0) + (+r.units || 0); });
-      const days = Object.keys(by).sort(), last = days[days.length - 1], prev = days.slice(0, -1), avg = prev.length ? prev.reduce((s, x) => s + by[x], 0) / prev.length : 0, pc = avg ? Math.round(100 * (by[last] - avg) / avg) : null;
-      k.push(`<a class="kpi" href="${URLS.sales}"><span class="k">Units sold, ${dm(last)}</span><span class="v">${num(by[last])}${spark(days.map(x => by[x]))}</span><span class="d">${pc == null ? '' : `<b class="${pc >= 0 ? 'up' : 'down'}">${pc >= 0 ? '+' : ''}${pc}%</b> against the ${prev.length} days before`}</span></a>`);
+      const days = [...new Set(rows.map(r => r.sale_date))].sort(), last7 = days.slice(-7), prev7 = days.slice(-14, -7), tot = (list, ch) => rows.reduce((s, r) => s + (list.includes(r.sale_date) && (!ch || r.channel === ch) ? +r.units || 0 : 0), 0);
+      const chans = [...new Set(rows.map(r => r.channel))].sort((a, b) => tot(last7, b) - tot(last7, a)), cur = tot(last7), prev = prev7.length === 7 ? tot(prev7) : 0, ch = pct(cur, prev);
+      const byCh = chans.map(c => ({ c, cur: tot(last7, c), ch: pct(tot(last7, c), prev7.length === 7 ? tot(prev7, c) : 0) }));
+      sw = { days, cur, prev, ch, byCh, chans };
+      const tone = ch == null ? '' : ch >= 5 ? 'good' : ch <= -5 ? 'bad' : '';
+      card(tone, 'Sales', ch == null ? 'Last 7 days' : ch >= 5 ? 'Growing' : ch <= -5 ? 'Slipping' : 'Steady', `<span data-n="${cur}">0</span><small>units in 7 days</small>`, ch == null ? '' : `<b class="${ch >= 0 ? 'up' : 'down'}">${sgn(ch)}</b> on the 7 days before`,
+        trend(days.map(x => tot([x]))), byCh.slice(0, 2).map(x => esc(x.c) + ' ' + (x.ch == null ? num(x.cur) : sgn(x.ch))).join(', '), URLS.sales);
+      if (ch != null && Math.abs(ch) >= 5) move(ch < 0 ? 2 : 6, ch < 0 ? 'bad' : 'good', sgn(ch), ch < 0 ? 'Sales are down on last week' : 'Sales are up on last week',
+        num(cur) + ' units in the last 7 days against ' + num(prev) + '. ' + byCh.map(x => esc(x.c) + ' ' + (x.ch == null ? '' : sgn(x.ch))).join(', ') + '.', URLS.sales, 'Open Sales');
+      say('sales', num(cur) + ' units in 7 days' + (ch == null ? '' : ', ' + sgn(ch) + ' on the week before'));
     }
-    if (d && d.totals && d.totals.spend != null) {
-      const t = d.totals, pc = t.prev_spend ? Math.round(100 * (t.spend - t.prev_spend) / t.prev_spend) : null, act = risky(d), rsp = act.reduce((s, a) => s + (+a.spend || 0), 0);
-      k.push(`<a class="kpi" href="${URLS['ads-control']}"><span class="k">Ad spend, ${dm(d.day)}</span><span class="v">${inrShort(t.spend)}${spark((d.history || []).slice(-14).map(h => h.spend))}</span><span class="d">${pc == null ? '' : `<b>${pc >= 0 ? '+' : ''}${pc}%</b> on the day before`}</span></a>`);
-      k.push(`<a class="kpi" href="${URLS['ads-control']}"><span class="k">Spent on products short of stock</span><span class="v${rsp ? ' down' : ''}">${inrShort(rsp)}</span><span class="d">${rsp ? `<b>${100 * rsp / t.spend < .1 ? 'Under 0.1' : (100 * rsp / t.spend).toFixed(1)}%</b> of spend, on ${act.length} ${pl(act.length, 'product', 'products')}` : 'Every advertised product has stock'}</span></a>`);
+    /* marketing */
+    const aw = adsWeek(P);
+    if (aw && aw.roas != null) {
+      const ch = aw.proas ? pct(aw.roas, aw.proas) : null, tone = ch == null ? '' : ch >= 5 ? 'good' : ch <= -5 ? 'bad' : '';
+      card(tone, 'Marketing', ch == null ? 'Last 7 days' : ch >= 5 ? 'More efficient' : ch <= -5 ? 'Less efficient' : 'Steady', `<span data-n="${aw.roas}" data-f="x">0</span><small>return on ad spend</small>`, ch == null ? '' : `<b class="${ch >= 0 ? 'up' : 'down'}">${sgn(ch)}</b> on the 7 days before`,
+        trend(aw.series), cr(aw.cur.spend) + ' spent, ' + cr(aw.cur.val) + ' in purchases', URLS['ads-control']);
+      if (ch != null && ch <= -10) move(3, 'bad', aw.roas.toFixed(2), 'Ads are returning less than last week', 'Return on purchase campaigns fell from ' + aw.proas.toFixed(2) + ' to ' + aw.roas.toFixed(2) + ' on ' + cr(aw.cur.spend) + ' of spend.', URLS['ads-control'], 'Open Ads Control');
+      say('ads', 'Return ' + aw.roas.toFixed(2) + ' on ' + cr(aw.cur.spend) + ' in 7 days');
     }
-    if (N.production && N.production.raw != null) k.push(`<a class="kpi" href="${URLS.production}"><span class="k">Late production steps</span><span class="v${N.production.raw ? ' down' : ''}">${esc(N.production.num)}</span><span class="d">${N.production.sub || ''}</span></a>`);
-    put('ov-band', k.join(''));
-    if (d) { const act = risky(d); say('ads', (act.length ? act.length + ' ' + pl(act.length, 'product', 'products') + ' short of stock' : 'No stock alerts') + (d.totals && d.totals.spend != null ? ', ' + inrShort(d.totals.spend) + ' spent on ' + dm(d.day) : '')); }
-    if (rows && rows.length) { const by = {}; rows.forEach(r => { by[r.sale_date] = (by[r.sale_date] || 0) + (+r.units || 0); }); const last = Object.keys(by).sort().pop(); S.salesLine = num(by[last]) + ' units on ' + dm(last); say('sales', S.salesLine + (S.lowLine ? ', ' + S.lowLine : '')); }
+    const act = risky(d); if (act.length) move(4, 'bad', inr(act.reduce((s, a) => s + (+a.spend || 0), 0)), pl(act.length, 'An advertised product is', act.length + ' advertised products are') + ' nearly out of stock', 'Spent on ' + dm(d.day) + ' with nothing coming from production.', URLS['ads-control'], 'Review ads');
+    /* stock */
+    if (pu && pu.cover) {
+      const c = pu.cover, r = pu.risk || {}, tone = r.weekly_value > 0 ? (r.count >= 10 ? 'bad' : 'warn') : 'good', seg = [['out', c.out], ['lt7', c.lt7], ['d7_21', c.d7_21], ['d21_60', c.d21_60], ['gt60', c.gt60]], all = seg.reduce((s, x) => s + x[1], 0) || 1;
+      const bar = `<span class="cov">${seg.map(x => `<i class="cv-${x[0]}" style="--w:${(100 * x[1] / all).toFixed(1)}%"></i>`).join('')}</span>`;
+      card(tone, 'Stock', r.weekly_value > 0 ? 'Sales at risk' : 'Healthy', `<span data-n="${r.weekly_value || 0}" data-f="cr">0</span><small>a week at risk</small>`, `${num(r.count || 0)} sellers under 7 days of stock`, bar, num(c.out) + ' selling products already out; ' + num(pu.idle ? pu.idle.count : 0) + ' not moving', URLS.sales);
+      if (r.weekly_value > 0) move(1, 'bad', cr(r.weekly_value), 'of online sales a week could be lost to stockouts', num(r.count) + ' selling ' + pl(r.count, 'product has', 'products have') + ' under 7 days of stock, even counting what is in production. Biggest: ' + (r.top || []).slice(0, 3).map(x => esc(x.name)).join('; ') + '.', URLS.sales, 'Plan replenishment');
+      if (pu.push && pu.push.count) move(5, 'good', pu.push.count, pl(pu.push.count, 'strong seller has', 'strong sellers have') + ' no ad running', 'They sell well, have stock and score Push. Start with ' + (pu.push.top || []).slice(0, 3).map(x => esc(x.name)).join('; ') + '.', URLS['ads-control'] + '#scorer', 'Open the scorer');
+      if (pu.idle && pu.idle.count) move(7, 'warn', cr(pu.idle.value), 'is tied up in stock that is not moving', num(pu.idle.count) + ' ' + pl(pu.idle.count, 'product holds', 'products hold') + ' ' + num(pu.idle.units) + ' units and sold 2 or fewer in 30 days. Value is at current price. Candidates for a sale or re-pairing.', URLS.sales, 'Open Sales');
+      say('stock', (r.weekly_value ? cr(r.weekly_value) + ' a week at risk, ' : '') + num(c.out) + ' sellers out of stock');
+    }
+    /* supply */
+    if (N.production && N.production.raw != null) {
+      const late = N.production.raw;
+      card(late ? 'bad' : 'good', 'Supply', late ? 'Running late' : 'On time', `<span data-n="${late}">0</span><small>late production steps</small>`, N.production.sub || '', '', late ? 'Late steps push back when new stock lands' : 'Every planned step is on time', URLS.production);
+      if (late) move(4.5, 'warn', late, pl(late, 'production step is late', 'production steps are late'), (N.production.sub || '') + '. Late steps delay the stock the at-risk products are waiting for.', URLS.production, 'Open Production');
+    }
+    /* collections with the biggest shortfall */
+    const L = Array.isArray(launches) ? launches : [];
+    const worst = L.filter(x => +x.total_shortfall > 0).sort((a, b) => b.total_shortfall - a.total_shortfall)[0];
+    if (worst) move(4.2, 'warn', num(worst.total_shortfall), 'units short in ' + esc(worst.collection), num(worst.styles_short) + ' of its ' + num(worst.style_colours) + ' styles need more than is on hand or coming. It sold ' + num(worst.units_7d) + ' in the last 7 days.', URLS.sales, 'Plan replenishment');
 
-    if (rows && rows.length) {
-      const all = [...new Set(rows.map(r => r.channel))], size = c => rows.reduce((s, r) => s + (r.channel === c ? +r.units || 0 : 0), 0);
-      all.sort((a, b) => size(b) - size(a)); const keep = all.length > 4 ? all.slice(0, 3) : all, rest = all.filter(c => !keep.includes(c));
-      const days = [...new Set(rows.map(r => r.sale_date))].sort(), val = (cs, day) => { const m = rows.filter(r => r.sale_date === day && cs.includes(r.channel)); return m.length ? m.reduce((s, r) => s + (+r.units || 0), 0) : null; };
-      const series = keep.map((c, i) => ({ name: c, cls: 's' + (i + 1), vals: days.map(x => val([c], x)) })).concat(rest.length ? [{ name: 'Other', cls: 'sn', vals: days.map(x => val(rest, x)) }] : []);
-      put('ov-sales', `<h3 class="pt">Units sold per day, last 7 days</h3>` + vizCols('sales', { days, series, aria: 'Units sold per day for the last 7 days, by channel. The table below has the same figures.' }));
+    put('ov-pulse', cards.join('') || '<div class="pc"><span class="pc-read">No figures yet for your account.</span></div>');
+    moves.sort((a, b) => a.rank - b.rank);
+    const house = []; if (team && team.pending) house.push(`<a href="#admin">${num(team.pending)} ${pl(team.pending, 'person is', 'people are')} waiting for approval</a>`); if (team && team.overdue) house.push(`<a href="${URLS.threads}">${num(team.overdue)} ${pl(team.overdue, 'task is', 'tasks are')} overdue</a>`); if (N.threads && N.threads.raw) house.push(`<a href="${URLS.threads}">${num(N.threads.raw)} open ${pl(N.threads.raw, 'task', 'tasks')} for you</a>`);
+    put('ov-moves', `<header><h2>What deserves your attention</h2></header>` + (moves.map((m, i) => `<a class="mv ${m.tone}" href="${m.href}" style="--i:${i}"><span class="mv-big">${esc(m.big)}</span><span class="mv-t"><b>${m.title}</b><span>${m.text}</span></span>${i === 0 ? `<span class="btn pri sm cta">${ctaHTML(m.go)}</span>` : `<span class="go">${esc(m.go)}</span>`}</a>`).map((h, i, a) => i === 4 && a.length > 5 ? `<details class="qmore"><summary>Show ${a.length - 4} more</summary>` + h : h).join('') + (moves.length > 5 ? '</details>' : '')
+      || '<div class="mv good"><span class="mv-t"><b>Nothing stands out today</b><span>Sales, stock, ads and production are all within their usual range.</span></span></div>')
+      + (house.length ? `<div class="house">Also: ${house.join(', ')}.</div>` : ''));
+
+    /* sales detail */
+    if (sw) {
+      const { days, chans } = sw, keep = chans.length > 4 ? chans.slice(0, 3) : chans, rest = chans.filter(c => !keep.includes(c)), val = (cs, day) => { const m = rows.filter(r => r.sale_date === day && cs.includes(r.channel)); return m.length ? m.reduce((s, r) => s + (+r.units || 0), 0) : null; };
+      put('ov-sales', `<h3 class="pt">Units sold per day, last ${days.length} days</h3>` + vizCols('sales', { days, series: keep.map((c, i) => ({ name: c, cls: 's' + (i + 1), vals: days.map(x => val([c], x)) })).concat(rest.length ? [{ name: 'Other', cls: 'sn', vals: days.map(x => val(rest, x)) }] : []), aria: 'Units sold per day by channel. The table below has the same figures.' }));
     }
+    if (L.length) { const top = L.slice().sort((a, b) => (b.units_7d || 0) - (a.units_7d || 0)).slice(0, 6), mx = Math.max(1, ...top.map(x => x.units_7d || 0));
+      put('ov-coll', `<h3 class="pt">Collections, last 7 days</h3>` + top.map(x => { const ch = pct(x.units_7d || 0, x.units_prev_7d || 0);
+        return `<div class="li"><span class="nm"><b>${esc(x.collection)}</b><span class="bar"><i style="--w:${(100 * (x.units_7d || 0) / mx).toFixed(1)}%"></i></span></span>${+x.styles_short ? `<span class="pill warn">${num(x.styles_short)} short</span>` : ''}<span class="x">${num(x.units_7d || 0)}<small class="${ch == null ? '' : ch >= 0 ? 'up' : 'down'}">${ch == null ? 'new' : sgn(ch)}</small></span></div>`; }).join('')); }
+    /* stock detail */
+    if (pu && pu.cover) { const c = pu.cover, seg = [['out', 'Out of stock', c.out, c.u_out], ['lt7', 'Under 7 days', c.lt7, c.u_lt7], ['d7_21', '7 to 21 days', c.d7_21, c.u_d7_21], ['d21_60', '21 to 60 days', c.d21_60, c.u_d21_60], ['gt60', 'Over 60 days', c.gt60, c.u_gt60]], all = seg.reduce((s, x) => s + x[2], 0) || 1;
+      put('ov-cover', `<h3 class="pt">How long stock will last, across the ${num(pu.selling)} products that sold online in 30 days</h3><div class="cov big">${seg.map(x => `<i class="cv-${x[0]}" style="--w:${(100 * x[2] / all).toFixed(1)}%" title="${x[1]}: ${num(x[2])} products"></i>`).join('')}</div>
+        <div class="covkey">${seg.map(x => `<span><i class="sw cv-${x[0]}"></i><b>${num(x[2])}</b> ${x[1].toLowerCase()}<small>${Math.round(100 * x[3] / (pu.units_30 || 1))}% of units sold</small></span>`).join('')}</div><p class="mut sm" style="margin:10px 0 0">Stock on hand plus stock in production, against each product's 30-day pace online.</p>`);
+      const lst = (rowsL, f) => rowsL.map(f).join('') || '<p class="mut" style="margin:0">None right now.</p>';
+      put('ov-risk', `<h3 class="pt">Running out, by sales at risk</h3>` + lst(pu.risk.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${cr(x.value)} a week<small>${num(x.stock)} left${x.pr ? ', ' + num(x.pr) + ' coming' : ''}</small></span></div>`));
+      put('ov-push', `<h3 class="pt">Selling well, no ad</h3>` + lst(pu.push.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${num(x.u30)} sold<small>${num(x.stock)} on hand${x.pr ? ', ' + num(x.pr) + ' coming' : ''}</small></span></div>`));
+      put('ov-idle', `<h3 class="pt">Not moving</h3>` + lst(pu.idle.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${num(x.stock)} units<small>${num(x.u30)} sold in 30 days</small></span></div>`)); }
+    /* advertising detail */
     const hist = d && Array.isArray(d.history) ? d.history.slice(-14) : [];
-    if (hist.length) {
-      const by = Object.fromEntries(hist.map(h => [h.day, h])), days = []; for (let t = new Date(hist[0].day + 'T00:00:00Z'), e = new Date(hist[hist.length - 1].day + 'T00:00:00Z'); t <= e && days.length < 31; t = new Date(t.getTime() + 864e5)) days.push(t.toISOString().slice(0, 10));
+    if (hist.length) { const by = Object.fromEntries(hist.map(h => [h.day, h])), days = []; for (let t = new Date(hist[0].day + 'T00:00:00Z'), e = new Date(hist[hist.length - 1].day + 'T00:00:00Z'); t <= e && days.length < 31; t = new Date(t.getTime() + 864e5)) days.push(t.toISOString().slice(0, 10));
       const h = x => by[x], split = x => h(x) && h(x).risk_spend != null;
       put('ov-ads', `<h3 class="pt">Spend per day, last ${days.length} days</h3>` + vizCols('ads', { days, money: true, none: 'No report for this day',
-        series: [{ name: 'On products short of stock', cls: 's2', vals: days.map(x => split(x) ? Math.min(h(x).risk_spend, h(x).spend || 0) : null) },
-          { name: 'All other spend', cls: 's1', vals: days.map(x => split(x) ? Math.max(0, (h(x).spend || 0) - h(x).risk_spend) : null) },
-          { name: 'Total only, split not recorded', cls: 'sn', vals: days.map(x => h(x) && !split(x) ? h(x).spend || 0 : null) }],
-        foot: i => { const x = h(days[i]); return x && x.alerts != null ? x.alerts + ' ' + pl(x.alerts, 'alert', 'alerts') : ''; },
-        aria: 'Daily ad spend, split into spend on products short of stock and all other spend. The table below has the same figures.' }));
-    }
-    if (d) {
-      const rank = l => ({ stop: 0, hold: 1 }[String(l || '').toLowerCase()] ?? 2), al = (Array.isArray(d.alerts) ? d.alerts : []).slice().sort((a, b) => rank(a.level) - rank(b.level) || (b.spend || 0) - (a.spend || 0));
-      put('ov-alerts', `<h3 class="pt">Stock alerts on advertised products, ${dm(d.day)}</h3>` + (al.slice(0, 5).map(a => `<div class="li"><span class="pill ${rank(a.level) === 0 ? 'bad' : rank(a.level) === 1 ? 'warn' : ''}">${esc(a.level || '')}</span><span class="nm" title="${esc(a.product || a.ad || '')}">${esc(a.product || a.ad || '')}</span>
-        <span class="x">${inr(+a.spend || 0)}<small>${a.stock == null ? '' : num(a.stock) + ' on hand'}${a.production ? ', ' + num(a.production) + ' coming' : ''}</small></span></div>`).join('') || '<p class="mut" style="margin:0">No alerts. Every advertised product has stock on hand or in production.</p>')
-        + (al.length > 5 ? `<p class="mut sm" style="margin:10px 0 0">${al.length - 5} more in Ads Control.</p>` : ''));
-    }
+        series: [{ name: 'On products short of stock', cls: 's2', vals: days.map(x => split(x) ? Math.min(h(x).risk_spend, h(x).spend || 0) : null) }, { name: 'All other spend', cls: 's1', vals: days.map(x => split(x) ? Math.max(0, (h(x).spend || 0) - h(x).risk_spend) : null) }, { name: 'Total only, split not recorded', cls: 'sn', vals: days.map(x => h(x) && !split(x) ? h(x).spend || 0 : null) }],
+        foot: i => { const x = h(days[i]); return x && x.alerts != null ? x.alerts + ' ' + pl(x.alerts, 'alert', 'alerts') : ''; }, aria: 'Daily ad spend, split into spend on products short of stock and all other spend. The table below has the same figures.' })); }
+    if (d) { const rank = l => ({ stop: 0, hold: 1 }[String(l || '').toLowerCase()] ?? 2), al = (Array.isArray(d.alerts) ? d.alerts : []).slice().sort((a, b) => rank(a.level) - rank(b.level) || (b.spend || 0) - (a.spend || 0));
+      put('ov-alerts', `<h3 class="pt">Stock alerts on advertised products, ${dm(d.day)}</h3>` + (al.slice(0, 5).map(a => `<div class="li"><span class="pill ${rank(a.level) === 0 ? 'bad' : rank(a.level) === 1 ? 'warn' : ''}">${esc(a.level || '')}</span><span class="nm" title="${esc(a.product || a.ad || '')}">${esc(a.product || a.ad || '')}</span><span class="x">${inr(+a.spend || 0)}<small>${a.stock == null ? '' : num(a.stock) + ' on hand'}${a.production ? ', ' + num(a.production) + ' coming' : ''}</small></span></div>`).join('') || '<p class="mut" style="margin:0">No alerts. Every advertised product has stock on hand or in production.</p>')); }
     tidy();
+    requestAnimationFrame(() => document.querySelectorAll('#view .cov, #view .bar').forEach(e => e.classList.add('in')));
   });
+};
 
-  DATA.low().then(l => { if (!l) return;
-    S.lowLine = l.no_production ? num(l.no_production) + ' running out with nothing coming' : 'nothing running out'; say('sales', (S.salesLine ? S.salesLine + ', ' : '') + S.lowLine);
-    put('ov-low', `<h3 class="pt">Running low</h3>` + ((l.rows || []).slice(0, 5).map(r => `<div class="li"><span class="nm" title="${esc(r.name || '')}">${esc(r.name || '')}</span>${r.pr ? '' : '<span class="pill bad">None coming</span>'}
-      <span class="x">${num(r.stock)} left<small>${num(r.u7)} sold in 7 days${r.pr ? ', ' + num(r.pr) + ' coming' : ''}</small></span></div>`).join('') || '<p class="mut" style="margin:0">Nothing is running low.</p>')
-      + (l.count > 5 ? `<p class="mut sm" style="margin:10px 0 0">${num(l.count)} products have under 7 days of stock at the current pace; ${num(l.no_production)} with nothing in production.</p>` : ''));
-    tidy(); });
-
+/* ---------- activity: tasks and app usage, for founders and admins ---------- */
+VIEWS.activity = el => {
+  el.innerHTML = `<div class="head"><div class="grow"><h1>Activity</h1><div class="sync">Tasks across the team and who is using which app. Founders and admins only.</div></div></div><div id="ov-team"></div><div id="ov-usage"></div>`;
+  const put = (id, html) => { const s = document.getElementById(id); if (s && html) s.innerHTML = html; };
   DATA.team().then(o => { if (!o) return;
-    { const g0 = document.getElementById('grp-team'); if (g0) g0.hidden = false; say('team', num(o.open_tasks) + ' open tasks, ' + num(o.overdue) + ' overdue. Founders and admins only.'); }
-    put('ov-team', `<details class="fold"><summary>Tasks and activity <span>${num(o.open_tasks)} open, ${num(o.overdue)} overdue</span></summary><div>
+    put('ov-team', `<div class="panel"><h3 class="pt">Tasks and activity</h3>
       <div class="minis">${mini(num(o.users), 'Active people')}${mini(num(o.pending), 'Awaiting approval', o.pending ? 'warn' : '')}${mini(num(o.messages_7d), 'Messages, 7 days')}${mini(num(o.open_tasks), 'Open tasks')}${mini(num(o.overdue), 'Overdue tasks', o.overdue ? 'bad' : '')}${mini(num(o.done_7d), 'Done, 7 days', 'ok')}${mini(num(o.meetings_7d), 'Meetings, next 7 days')}</div>
       <div class="grid g3"><div><h3>Tasks by team</h3>${tbl(o.by_team || [], [['name', 'Team'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
       <div><h3>Tasks by person</h3>${tbl(o.by_person || [], [['name', 'Person'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
-      <div><h3>Most active channels</h3>${tbl(o.channels || [], [['name', 'Channel'], ['messages_7d', 'Messages 7d', 'r']])}</div></div></div></details>`); });
-
+      <div><h3>Most active channels</h3>${tbl(o.channels || [], [['name', 'Channel'], ['messages_7d', 'Messages 7d', 'r']])}</div></div></div>`); });
   DATA.usage().then(u => { if (!u) return;
     const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', attendance: 'Attendance' };
     const when = ts => ts ? ago(ts) + ' ago' : '–', seen = new Set(u.apps.map(a => a.app));
     const apps = u.apps.concat(Object.keys(APP_NAME).filter(k => !seen.has(k)).map(k => ({ app: k, people_7d: 0, people: 0, opens_7d: 0 })));
     const stores = u.stores.filter(s => s.store !== 'NONE').length;
-    const gt = document.getElementById('grp-team'); if (gt) gt.hidden = false;
-    put('ov-usage', `<details class="fold"><summary>App usage <span>Last 30 days, counted since ${u.since ? dm(u.since) : 'today'}. ${num(u.staff)} active people.</span></summary><div>
+    put('ov-usage', `<div class="panel"><h3 class="pt">App usage, last 30 days. Counted since ${u.since ? dm(u.since) : 'today'}; ${num(u.staff)} active people.</h3>
       <div class="tw"><table><thead><tr><th>App</th><th class="r">People, 7 days</th><th class="r">People, 30 days</th><th class="r">Opens, 7 days</th><th class="r">Last opened</th></tr></thead><tbody>
       ${apps.map(a => `<tr><td>${esc(APP_NAME[a.app] || a.app)}</td><td class="r">${num(a.people_7d)}</td><td class="r">${num(a.people)}</td><td class="r">${num(a.opens_7d)}</td><td class="r">${when(a.last_at)}</td></tr>`).join('')}
       <tr><td>Stock Lookup <span class="mut">(by store, no sign-in)</span></td><td class="r">–</td><td class="r">${num(stores)} store${stores === 1 ? '' : 's'}</td><td class="r">–</td><td class="r">${when(u.stores.map(s => s.last_at).sort().pop())}</td></tr></tbody></table></div>
       <details><summary>By person (${num(u.people.length)})</summary><div class="tw"><table><thead><tr><th>Person</th><th class="r">Days active</th><th>Apps (days used)</th><th class="r">Last seen</th></tr></thead><tbody>
       ${u.people.map(p => `<tr><td>${esc(p.name || '')}</td><td class="r">${num(p.days)}</td><td>${Object.entries(p.apps || {}).sort((a, b) => b[1] - a[1]).map(([k, d]) => esc(APP_NAME[k] || k) + ' ' + num(d)).join(', ')}</td><td class="r">${when(p.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nobody yet.</td></tr>'}</tbody></table></div></details>
       <details><summary>Stock Lookup by store (${num(u.stores.length)})</summary><div class="tw"><table><thead><tr><th>Store</th><th class="r">Days used</th><th class="r">Opens</th><th class="r">Last opened</th></tr></thead><tbody>
-      ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No opens yet.</td></tr>'}</tbody></table></div></details></div></details>`); });
-
-  const rest = shown().filter(a => !DASH_KEYS.includes(a.key));
-  if (rest.length && innerWidth <= 860) { const v = document.getElementById('view'); if (v && !document.getElementById('ov-apps')) v.insertAdjacentHTML('beforeend', '<section class="grp" id="ov-apps" hidden></section>'); }
-  if (rest.length && innerWidth <= 860) put('ov-apps', `<header><h2>Other apps</h2></header><div class="apps" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${rest.map(a => appRow(a, false)).join('')}</div>`);
+      ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No opens yet.</td></tr>'}</tbody></table></div></details></div>`); });
 };
 
 /* ---------- apps: everything this person can open ---------- */
