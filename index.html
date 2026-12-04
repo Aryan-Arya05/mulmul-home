@@ -465,11 +465,11 @@ const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps'], ['people', 
 const DASH_KEYS = ['ads-control', 'sales', 'production'];                 // these become sections of this app; for now they open their own pages
 const navBtn = ([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`;
 function sideHTML() {
-  const nav = NAV(), dash = shown().filter(a => DASH_KEYS.includes(a.key));
+  const nav = NAV(), dash = shown();          // every app this person can open, in one list
   return `<div class="brand"><span class="knot"></span>Mulmul</div>
     ${navBtn(nav[0])}
     ${dash.length ? `<div class="navh">Dashboards</div>${dash.map(a => { const x = S.nums[a.key] || {};
-      return `<a class="nav" href="${a.url}">${ico(a.key)}<span>${esc(a.name.replace(' & Replenishment', ''))}</span>${x.cls === 'bad' && x.raw ? `<span class="cnt" title="${esc(x.num + ' ' + (x.lbl || ''))}">${esc(x.num)}</span>` : ico('ext', 'ext')}</a>`; }).join('')}` : ''}
+      return `<a class="nav" href="${a.url}">${ico(a.key)}<span>${esc(a.name.replace(' & Replenishment', ''))}</span>${x.cls === 'bad' && x.raw && DASH_KEYS.includes(a.key) ? `<span class="cnt" title="${esc(x.num + ' ' + (x.lbl || ''))}">${esc(x.num)}</span>` : ico('ext', 'ext')}</a>`; }).join('')}` : ''}
     <div class="navh">Company</div>
     ${nav.slice(1).map(navBtn).join('')}
     <div class="me"><span class="av">${esc(ini(uid))}</span><div class="who"><b>${esc(me.full_name || me.email || '')}</b><span>${esc(me.role || '')}</span></div></div>
