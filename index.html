@@ -297,6 +297,20 @@ a.pc:hover{transform:translateY(-2px);transition:transform .15s ease}
 .cv-out{background:var(--bad)}.cv-lt7{background:#e8833a}.cv-d7_21{background:var(--mark)}.cv-d21_60{background:#5aa9e6}.cv-gt60{background:var(--c1)}
 .covkey{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;font-size:13.5px}
 .covkey span{display:block}.covkey .sw{display:inline-block;margin-right:6px;vertical-align:1px}.covkey b{font-variant-numeric:tabular-nums}.covkey small{display:block;color:var(--mute);font-size:12px;margin-left:16px}
+/* Run-out view: one column per week, sized by the weekly sales that stop when that week's products run out. */
+.gw2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.lede{margin:0 0 14px;font-size:15px;max-width:62ch}.lede b{font-weight:650}
+.rcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end}
+.rcol{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:center}
+.rcol b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.rbar{display:flex;align-items:flex-end;height:130px;border-bottom:1px solid var(--base)}
+.rbar i{display:block;width:100%;height:0;border-radius:6px 6px 0 0;background:var(--mark);transition:height .9s cubic-bezier(.2,.7,.2,1)}
+.rcols.in .rbar i{height:var(--h)}
+.rcol.gone .rbar i{background:var(--bad)}.rcol.now .rbar i{background:#e8833a}
+.rcol.gone b{color:var(--bad)}
+.rl{font-size:13px;font-weight:600}.rcol small{font-size:12px;color:var(--mute)}
+.li .nm .sub{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* What deserves attention: ranked, each with the size of the thing first. */
 .moves{padding:0;overflow:hidden}.moves>header{padding:16px 18px 0;margin-bottom:8px}
 .mv{display:flex;align-items:center;gap:16px;padding:13px 18px;border-top:1px solid var(--mm-line);text-decoration:none;color:inherit;position:relative;animation:pc-in .45s calc(.3s + var(--i,0) * .06s) cubic-bezier(.2,.7,.2,1) both}
@@ -314,7 +328,7 @@ a.mv:hover{background:var(--mm-hover)}
 .viz-col>*{transform-box:fill-box;transform-origin:50% 100%;animation:col-rise .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes col-rise{from{transform:scaleY(0)}}
 details.grp>.panel{margin-bottom:14px}
-@media (prefers-reduced-motion:reduce){.pc,.mv,.viz-col>*{animation:none}.tl-l{animation:none;stroke-dashoffset:0}.tl-a{animation:none;opacity:.09}.cov i,.bar i{transition:none}}
+@media (prefers-reduced-motion:reduce){.rbar i{transition:none}.pc,.mv,.viz-col>*{animation:none}.tl-l{animation:none;stroke-dashoffset:0}.tl-a{animation:none;opacity:.09}.cov i,.bar i{transition:none}}
 
 @media (max-width:860px){
   .side{display:none}
@@ -330,7 +344,8 @@ details.grp>.panel{margin-bottom:14px}
   .kpi .v{font-size:24px}.kpi .v svg{display:none}
   .mv{padding:12px 14px;gap:10px;flex-wrap:wrap}.mv-big{min-width:0;text-align:left;font-size:20px;flex-basis:100%}.mv .go,.mv .cta{display:none}.moves>header{padding:14px 14px 0}.panel.moves{padding:0}.pc-big{font-size:28px}
   .q{padding:11px 14px;gap:10px}.q .n{min-width:34px;font-size:20px}.q .go,.q .cta{display:none}
-  .gw{grid-template-columns:1fr}
+  .gw,.gw2{grid-template-columns:1fr}
+  .rcols{gap:6px}.rcol b{font-size:12.5px}.rl{font-size:11.5px}.rcol small{display:none}.rbar{height:96px}
   .grp{margin-top:24px}
   .queue>header{padding:14px 14px 0}
   .card,.panel{padding:14px}
@@ -465,7 +480,7 @@ const APPS = [
         sb.from('prod_style_steps').select('id, prod_styles!inner(status)', { count: 'exact', head: true }).eq('applicable', true).neq('status', 'complete').lt('plan_date', today()).eq('prod_styles.status', 'active'),
         sb.from('prod_styles').select('id', { count: 'exact', head: true }).eq('status', 'active')]);
       if (late.error) throw late.error;
-      return { raw: late.count, num: num(late.count), cls: late.count ? 'bad' : 'ok', lbl: late.count === 1 ? 'late step' : 'late steps', sub: live.error ? '' : num(live.count) + (live.count === 1 ? ' style' : ' styles') + ' in production' };
+      return { raw: late.count, styles: live.error ? 0 : live.count, num: num(late.count), cls: late.count ? 'bad' : 'ok', lbl: late.count === 1 ? 'late step' : 'late steps', sub: live.error ? '' : num(live.count) + (live.count === 1 ? ' style' : ' styles') + ' in production' };
     } },
   { key: 'attendance', name: 'Attendance', url: 'https://attendance.mulmul.co/', load: async () => {
       const r = await sb.rpc('att_me'); if (r.error || !r.data) return null;          // not set up for attendance: no tile
@@ -674,6 +689,7 @@ const snap = async name => { const tok = (await sb.auth.getSession()).data.sessi
   const r = await fetch(SALES_URL + '/functions/v1/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ op: 'snap', name }) }); return r.ok ? r.json() : null; };
 Object.assign(DATA, {
   sales: () => once('sales28', async () => (admin || access.has('sales')) ? salesRpc('dashboard_period_daily', { d_from: dayAgo(28), d_to: dayAgo(1) }) : null),
+  runout: () => once('runout', async () => { const { data, error } = await sb.rpc('home_runout'); if (error) throw error; return data; }),
   pulse: () => once('pulse', async () => { const { data, error } = await sb.rpc('home_pulse'); if (error) throw error; return data; }),
   launches: () => once('launches', async () => (admin || access.has('sales')) ? snap('launches') : null),
   periods: () => once('periods', async () => { if (!(admin || access.has('ads-control'))) return null;
@@ -693,7 +709,7 @@ VIEWS.overview = el => {
     <section class="pulse" id="ov-pulse">${[0, 1, 2, 3].map(() => '<div class="pc load"></div>').join('')}</section>
     <section class="panel moves" id="ov-moves"><header><h2>What deserves your attention</h2></header><div class="skel"></div></section>
     ${acc('sales', 'Sales', URLS.sales, 'Open Sales', true, '<div class="grid gw"><section class="panel" id="ov-coll" hidden></section><section class="panel" id="ov-sales" hidden></section></div>')}
-    ${acc('stock', 'Stock', URLS.sales, 'Open Sales', true, '<section class="panel" id="ov-cover" hidden></section><div class="grid g3"><section class="panel" id="ov-risk" hidden></section><section class="panel" id="ov-push" hidden></section><section class="panel" id="ov-idle" hidden></section></div>')}
+    ${acc('stock', 'Stock', URLS.sales, 'Open Sales', true, '<section class="panel" id="ov-cover" hidden></section><div class="grid gw2"><section class="panel" id="ov-runout" hidden></section><section class="panel" id="ov-risk" hidden></section></div><div class="grid g2" style="margin-top:14px"><section class="panel" id="ov-push" hidden></section><section class="panel" id="ov-idle" hidden></section></div>')}
     ${acc('ads', 'Advertising', URLS['ads-control'], 'Open Ads Control', false, '<div class="grid gw"><section class="panel" id="ov-alerts" hidden></section><section class="panel" id="ov-ads" hidden></section></div>')}`;
   const put = (id, html) => { const s = document.getElementById(id); if (s && html) { s.innerHTML = html; s.hidden = false; countUp(s); } return s; };
   const say = (k, t) => { const e = document.getElementById('st-' + k); if (e) e.textContent = t; };
@@ -701,7 +717,7 @@ VIEWS.overview = el => {
     g.querySelectorAll('.grid').forEach(gr => { const n = [...gr.children].filter(c => !c.hidden).length; gr.hidden = !n; gr.style.gridTemplateColumns = n === 1 ? '1fr' : ''; }); });
   tidy();
 
-  Promise.all([DATA.sales(), DATA.pulse(), DATA.periods(), DATA.daily(), DATA.launches(), DATA.team(), DATA.low()]).then(([rows, pu, P, d, launches, team]) => {
+  Promise.all([DATA.sales(), DATA.pulse(), DATA.periods(), DATA.daily(), DATA.launches(), DATA.team(), DATA.runout()]).then(([rows, pu, P, d, launches, team, ro]) => {
     if (!document.getElementById('ov-pulse')) return;
     const N = S.nums, cards = [], moves = [];
     const card = (tone, name, chip, big, sub, line, read, href) => cards.push(`<a class="pc ${tone}" href="${href}"><span class="pc-top"><b>${name}</b><i class="chip">${chip}</i></span><span class="pc-big">${big}</span><span class="pc-sub">${sub}</span>${line || '<span class="tl"></span>'}<span class="pc-read">${read}</span></a>`);
@@ -743,9 +759,10 @@ VIEWS.overview = el => {
     }
     /* supply */
     if (N.production && N.production.raw != null) {
-      const late = N.production.raw;
-      card(late ? 'bad' : 'good', 'Supply', late ? 'Running late' : 'On time', `<span data-n="${late}">0</span><small>late production steps</small>`, N.production.sub || '', '', late ? 'Late steps push back when new stock lands' : 'Every planned step is on time', URLS.production);
-      if (late) move(4.5, 'warn', late, pl(late, 'production step is late', 'production steps are late'), (N.production.sub || '') + '. Late steps delay the stock the at-risk products are waiting for.', URLS.production, 'Open Production');
+      const late = N.production.raw, styles = N.production.styles || 0, thin = styles < 5;     // a handful of styles says little about supply as a whole
+      if (thin) card('', 'Supply', 'Too little to judge', `<span data-n="${styles}">0</span><small>${pl(styles, 'style', 'styles')} tracked</small>`, late ? num(late) + ' ' + pl(late, 'step', 'steps') + ' behind plan on ' + pl(styles, 'it', 'them') : 'No steps behind plan', '', 'Add the styles in production to see what is due and when', URLS.production);
+      else { card(late ? 'bad' : 'good', 'Supply', late ? 'Running late' : 'On time', `<span data-n="${late}">0</span><small>late production steps</small>`, num(styles) + ' styles in production', '', late ? 'Late steps push back when new stock lands' : 'Every planned step is on time', URLS.production);
+        if (late) move(4.5, 'warn', late, pl(late, 'production step is late', 'production steps are late'), num(styles) + ' styles in production. Late steps delay the stock the at-risk products are waiting for.', URLS.production, 'Open Production'); }
     }
     /* collections with the biggest shortfall */
     const L = Array.isArray(launches) ? launches : [];
@@ -772,7 +789,13 @@ VIEWS.overview = el => {
       put('ov-cover', `<h3 class="pt">How long stock will last, across the ${num(pu.selling)} products that sold online in 30 days</h3><div class="cov big">${seg.map(x => `<i class="cv-${x[0]}" style="--w:${(100 * x[2] / all).toFixed(1)}%" title="${x[1]}: ${num(x[2])} products"></i>`).join('')}</div>
         <div class="covkey">${seg.map(x => `<span><i class="sw cv-${x[0]}"></i><b>${num(x[2])}</b> ${x[1].toLowerCase()}<small>${Math.round(100 * x[3] / (pu.units_30 || 1))}% of units sold</small></span>`).join('')}</div><p class="mut sm" style="margin:10px 0 0">Stock on hand plus stock in production, against each product's 30-day pace online.</p>`);
       const lst = (rowsL, f) => rowsL.map(f).join('') || '<p class="mut" style="margin:0">None right now.</p>';
-      put('ov-risk', `<h3 class="pt">Running out, by sales at risk</h3>` + lst(pu.risk.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${cr(x.value)} a week<small>${num(x.stock)} left${x.pr ? ', ' + num(x.pr) + ' coming' : ''}</small></span></div>`));
+      if (ro && Array.isArray(ro.weeks)) { const W = ro.weeks, mx = Math.max(1, ...W.map(x => x.value)), lab = ['Already out', 'This week', 'Next week', 'In 2 to 3 weeks', 'In 3 to 4 weeks'], total = W.reduce((t, x) => t + x.value, 0), gone = (W[0] || {}).value || 0;
+        const dateIn = n => { const t = new Date(ro.as_of + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return dm(t.toISOString().slice(0, 10)); };
+        put('ov-runout', `<h3 class="pt">When stock runs out, at the current pace</h3><p class="lede">If nothing is restocked, <b>${cr(total)} a week</b> of online sales stops within four weeks. <b>${cr(gone)}</b> of that has already stopped.</p>
+          <div class="rcols">${W.map((x, i) => `<div class="rcol ${i === 0 ? 'gone' : i === 1 ? 'now' : ''}"><b>${cr(x.value)}</b><span class="rbar"><i style="--h:${Math.max(3, 100 * x.value / mx).toFixed(1)}%"></i></span><span class="rl">${lab[i]}</span><small>${num(x.count)} ${pl(x.count, 'product', 'products')}, ${num(x.units)} units a week</small></div>`).join('')}</div>
+          <p class="mut sm" style="margin:10px 0 0">Each column is the weekly online sales of the products whose stock, on hand plus in production, runs out in that week. Valued at current price.</p>`);
+        put('ov-risk', `<h3 class="pt">Next to run out</h3>` + lst((ro.soon || []).slice(0, 7), x => `<div class="li"><span class="nm" title="${esc(x.name)}"><b>${esc(x.name)}</b><span class="sub">${num(x.stock)} on hand${x.pr ? ', ' + num(x.pr) + ' coming' + (x.hand_days < x.days ? '; on hand lasts until ' + dateIn(x.hand_days) : '') : ', nothing coming'}</span></span><span class="x">${x.days <= 0 ? 'Today' : dateIn(x.days)}<small>${cr(x.wk_value)} a week</small></span></div>`)); }
+      else put('ov-risk', `<h3 class="pt">Running out, by sales at risk</h3>` + lst(pu.risk.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${cr(x.value)} a week<small>${num(x.stock)} left${x.pr ? ', ' + num(x.pr) + ' coming' : ''}</small></span></div>`));
       put('ov-push', `<h3 class="pt">Selling well, no ad</h3>` + lst(pu.push.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${num(x.u30)} sold<small>${num(x.stock)} on hand${x.pr ? ', ' + num(x.pr) + ' coming' : ''}</small></span></div>`));
       put('ov-idle', `<h3 class="pt">Not moving</h3>` + lst(pu.idle.top || [], x => `<div class="li"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="x">${num(x.stock)} units<small>${num(x.u30)} sold in 30 days</small></span></div>`)); }
     /* advertising detail */
@@ -785,7 +808,7 @@ VIEWS.overview = el => {
     if (d) { const rank = l => ({ stop: 0, hold: 1 }[String(l || '').toLowerCase()] ?? 2), al = (Array.isArray(d.alerts) ? d.alerts : []).slice().sort((a, b) => rank(a.level) - rank(b.level) || (b.spend || 0) - (a.spend || 0));
       put('ov-alerts', `<h3 class="pt">Stock alerts on advertised products, ${dm(d.day)}</h3>` + (al.slice(0, 5).map(a => `<div class="li"><span class="pill ${rank(a.level) === 0 ? 'bad' : rank(a.level) === 1 ? 'warn' : ''}">${esc(a.level || '')}</span><span class="nm" title="${esc(a.product || a.ad || '')}">${esc(a.product || a.ad || '')}</span><span class="x">${inr(+a.spend || 0)}<small>${a.stock == null ? '' : num(a.stock) + ' on hand'}${a.production ? ', ' + num(a.production) + ' coming' : ''}</small></span></div>`).join('') || '<p class="mut" style="margin:0">No alerts. Every advertised product has stock on hand or in production.</p>')); }
     tidy();
-    requestAnimationFrame(() => document.querySelectorAll('#view .cov, #view .bar').forEach(e => e.classList.add('in')));
+    requestAnimationFrame(() => document.querySelectorAll('#view .cov, #view .bar, #view .rcols').forEach(e => e.classList.add('in')));
   });
 };
 
