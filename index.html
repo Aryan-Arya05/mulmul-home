@@ -306,12 +306,13 @@ const ICO = {
   dashboards: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   admin: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  integrations: '<path d="M9 7V3M15 7V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>',
   theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
   out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
 };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
-const NAV = () => [['overview', 'Overview'], ['dashboards', 'Dashboards'], ['people', 'People']].concat(admin ? [['admin', 'Admin']] : []);
+const NAV = () => [['overview', 'Overview'], ['dashboards', 'Dashboards'], ['people', 'People']].concat(admin ? [['admin', 'Admin'], ['integrations', 'Integrations']] : []);
 function renderShell() {
   const nav = NAV();
   $('#app').innerHTML = `<nav class="side"><div class="brand">Mulmul<small>Home</small></div>
@@ -326,7 +327,7 @@ function renderShell() {
     <nav class="tabbar">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
 }
 const VIEWS = {};
-function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && (v !== 'admin' || admin) ? v : 'overview'; renderShell(); render(); }
+function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations') || admin) ? v : 'overview'; renderShell(); render(); }
 function render() { const el = $('#view'); if (el) VIEWS[S.view](el); }
 window.addEventListener('hashchange', route);
 
@@ -478,6 +479,54 @@ VIEWS.admin = async el => {
   const sf = $('#setf'); if (sf) sf.addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(sf);
     const { error } = await sb.from('org_settings').update({ org_name: f.get('org_name').trim(), allowed_domain: f.get('allowed_domain').trim().replace(/^@/, '').toLowerCase() || null, drive_folder_id: driveId(f.get('drive')) }).eq('id', true);
     if (!fail(error)) { toast('Settings saved'); await loadBase(); } });
+};
+/* ---------- integrations (founders and admins): is each outside system feeding data, and how fresh is it ---------- */
+// A status page only. Nothing here connects or changes an integration.
+VIEWS.integrations = async el => {
+  if (!admin) { location.hash = '#overview'; return; }
+  el.innerHTML = '<h1>Integrations</h1><div class="sync">Checking each connection…</div>';
+  const salesRest = async path => { const tok = (await sb.auth.getSession()).data.session.access_token;
+    const r = await fetch(SALES_URL + '/functions/v1/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ op: 'rest', path }) });
+    if (!r.ok) throw new Error('sales ' + r.status); return r.json(); };
+  const [st, jobs, fr] = await Promise.all([
+    sb.rpc('integrations_status').then(r => r.data, () => null),
+    salesRest('sync_state?select=job,last_run,status,detail').catch(() => null),
+    fetch(SALES_URL + '/rest/v1/v_freshness?select=stores_as_of,warehouse_as_of', { headers: { apikey: SALES_KEY, Authorization: 'Bearer ' + SALES_KEY } }).then(r => r.ok ? r.json() : null).then(a => a && a[0], () => null)]);
+  if (S.view !== 'integrations') return;
+  const hrs = ts => (Date.now() - new Date(ts)) / 3600e3, J = Object.fromEntries((jobs || []).map(j => [j.job, j]));
+  // One line per feed: label, when it last ran, and the age (in hours) after which it counts as stale.
+  const line = (label, ts, staleAfter, extra) => { const bad = ts == null || hrs(ts) > staleAfter;
+    return { bad, html: `<tr><td>${esc(label)}</td><td class="nw">${ts ? ago(ts) + ' ago' : '–'}</td><td><span class="pill ${bad ? 'bad' : 'ok'}">${ts == null ? 'No data' : bad ? 'Stale' : 'Healthy'}</span></td><td class="sm mut">${esc(extra || '')}</td></tr>` }; };
+  const job = (k, label, staleAfter) => { const j = J[k]; if (!jobs) return { bad: true, html: `<tr><td>${esc(label)}</td><td>–</td><td><span class="pill">Not readable</span></td><td class="sm mut">Needs Sales access</td></tr>` };
+    const l = line(label, j && j.last_run, staleAfter, j ? j.detail : 'Never ran'); if (j && j.status !== 'ok' && j.status !== 'done') { l.bad = true; l.html = l.html.replace(/<span class="pill [a-z]*">[^<]*<\/span>/, `<span class="pill bad">${esc(j.status)}</span>`); } return l; };
+  const card = (name, what, lines, note) => { const bad = lines.some(l => l.bad);
+    return `<div class="card"><div class="row"><h3 class="grow" style="margin:0">${esc(name)}</h3><span class="pill ${bad ? 'bad' : 'ok'}">${bad ? 'Needs attention' : 'Healthy'}</span></div>
+      <p class="sm mut" style="margin:4px 0 10px">${esc(what)}</p>
+      <div class="tw"><table><thead><tr><th>Feed</th><th>Last update</th><th>Status</th><th>Detail</th></tr></thead><tbody>${lines.map(l => l.html).join('')}</tbody></table></div>
+      ${note ? `<p class="sm mut" style="margin:10px 0 0">${note}</p>` : ''}</div>`; };
+  const info = (name, what, rows) => `<div class="card"><h3 style="margin:0">${esc(name)}</h3><p class="sm mut" style="margin:4px 0 10px">${esc(what)}</p>${rows.map(r => `<div class="item"><div class="grow">${esc(r[0])}</div><b>${esc(r[1])}</b></div>`).join('')}</div>`;
+  const doc = n => st && (st.ads.docs.find(x => x.name === n) || {}).updated_at, missed = st ? st.ads.missed : [];
+  const KIND = { ads_alert: 'Ads on Hold or Stop', low_stock: 'Low stock', prod_late: 'Late production steps', ads_stale: 'Ads report not updated', stock_stale: 'Stock check not updated' };
+  const dailyLine = line('Daily stock check', doc('daily'), 30, st && st.ads.last_day ? 'Covers ' + dm(st.ads.last_day) : ''); if (missed.length && !dailyLine.bad) { dailyLine.bad = true; dailyLine.html = dailyLine.html.replace('<span class="pill ok">Healthy</span>', '<span class="pill warn">Missed ' + missed.length + (missed.length === 1 ? ' day' : ' days') + '</span>'); }
+  el.innerHTML = `<h1>Integrations</h1><div class="sync">The outside systems Mulmul Home depends on, and how fresh each one is. Checked ${hm(Date.now())}. Only founders and admins see this.</div>
+    ${card('Vinculum (ERP)', 'Stock at every location, orders, stock adjustments and store transfers.', [
+      line('Store stock', fr && fr.stores_as_of, 18), line('Warehouse stock', fr && fr.warehouse_as_of, 18),
+      job('vinculum_orders', 'Orders and sales', 18), job('stock_adjustments', 'Stock adjustments (inwards)', 36), job('sto_details', 'Store transfers', 18)],
+      'Stale means no update for 18 hours (36 for the nightly stock adjustments).')}
+    ${card('Shopify', 'Where each online order came from: website, app or draft order.', [job('order_sources', 'Order sources', 18)])}
+    ${card('Google Sheets', 'The replenishment sheet the team maintains.', [job('sheet_replenishment', 'Replenishment sheet', 18)])}
+    ${st ? card('Meta Ads', 'The reports behind Ads Control and the low-stock check.', [
+      dailyLine, line('Product scorer and stock', doc('products'), 30), line('Ads by period', doc('periods'), 30), line('Site audit', doc('site'), 30),
+      line('Weekly review', doc('weekly'), 8 * 24), line('Audience', doc('audience'), 8 * 24), line('Segments', doc('segments'), 8 * 24)],
+      missed.length ? `<b>No daily report for ${missed.map(dm).join(', ')}</b> in the last 14 days.` : 'No missed daily reports in the last 14 days.') : ''}
+    ${st ? `<div class="grid g2">${info('Daily alerts', 'Sent to the Threads bell and phones at 10:00 am.', [
+        ['Last run', st.alerts.last_run ? dt(st.alerts.last_run) + (st.alerts.last_status === 'succeeded' ? '' : ' · ' + st.alerts.last_status) : 'Not run yet'],
+        ...(st.alerts.sent_today.length ? st.alerts.sent_today.map(a => [KIND[a.kind] || a.kind, 'sent to ' + num(a.people)]) : [['Sent today', 'Nothing needed sending']]),
+        ['Phone alerts switched on', num(st.push.on) + ' of ' + num(st.push.staff) + ' people']])}
+      ${info('Google', 'Sign-in with Google, and Calendar and Drive inside Threads.', [
+        ['Continue with Google', st.google.domain ? st.google.domain + ' accounts only' : 'Not limited'],
+        ['Calendar and Drive connected', num(st.google.connected) + ' of ' + num(st.push.staff) + ' people'],
+        ['Other email addresses', 'Sign in with email and password']])}</div>` : ''}`;
 };
 async function sendInvite(body) {
   const { data, error } = await sb.functions.invoke('invite', { body });
