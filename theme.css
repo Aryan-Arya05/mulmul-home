@@ -1,89 +1,93 @@
 /* Mulmul shared look. Every Mulmul app links this one file after its own styles, so the look is changed here once and
    shows up everywhere. Each app keeps its own layout. If this file cannot be loaded an app shows its older built-in look.
 
-   The look: a warm landscape of colour fills the screen. The app sits on it as a pane of dark frosted glass, so the
-   colours show through, blurred. Menus and page headings are written in light text straight on the glass. Content sits
-   in cards on the glass: white cards in the Light theme, dark glass cards in the Dark theme.
+   The look: a soft, cool backdrop (pale grey-green with drifts of grey, lavender, teal and peach). The app sits on it as
+   a pane of frosted glass and content sits in frosted cards, so the backdrop shows through, blurred. Light theme: pale
+   glass and dark text. Dark theme: the same backdrop in deep slate, dark glass and light text.
    Apps mark themselves with <html data-app="…">. Light and dark: <html data-theme>, else the device. */
 
-/* ---------- on the glass: used by everything that is not inside a card ---------- */
 :root:not([data-theme="eye"]){
-  --bg:#14161f;--card:rgba(255,255,255,.08);--panel:rgba(255,255,255,.08);--field:rgba(255,255,255,.09);
-  --ink:#f4f5f9;--fg:#f4f5f9;--mute:#bfc3d3;--muted:#bfc3d3;--mut:#bfc3d3;
-  --line:rgba(255,255,255,.15);--line2:rgba(255,255,255,.10);--soft:rgba(255,255,255,.08);--soft2:rgba(255,255,255,.11);--hover:rgba(255,255,255,.09);
-  --accent:#ffc48a;--acc:#ffc48a;--accent-d:#ffd6ad;--acc2:#ffd6ad;--on-accent:#1b130c;--accent-fg:#1b130c;--acc-ink:#1b130c;--accent-soft:rgba(255,255,255,.16);--accent-line:rgba(255,255,255,.28);
-  --mark:#f0a51a;--gold:#f0a51a;--dot:rgba(255,255,255,.3);
-  --ok:#7be0ae;--ok-soft:rgba(60,200,140,.18);--ok-bg:rgba(60,200,140,.18);--good:#7be0ae;--good-bg:rgba(60,200,140,.18);--warn:#f5c46b;--warn-soft:rgba(240,165,26,.2);--warn-bg:rgba(240,165,26,.2);--bad:#ffa399;--bad-soft:rgba(255,90,70,.22);--bad-bg:rgba(255,90,70,.22);--info:#a9c4ff;--info-soft:rgba(120,150,255,.2);--info-bg:rgba(120,150,255,.2);
-  --rail:transparent;--rail-fg:#ffffff;--rail-muted:#cfd2de;--rail-on:rgba(255,255,255,.16);
-  --side:transparent;--side-ink:#ffffff;--side-mut:#cfd2de;--side-hover:rgba(255,255,255,.09);--side-on:rgba(255,255,255,.18);--side-on-ink:#ffffff;--logo-filter:none;
-  --band:transparent;--band2:transparent;--band-ink:#ffffff;--band-muted:#cfd2de;
-  --shadow:0 12px 34px rgba(0,0,0,.22);
-  --mm-pane:rgba(17,19,27,.56);--mm-glass:rgba(22,24,33,.58);--mm-glass-2:rgba(255,255,255,.07);--mm-glass-3:rgba(22,24,33,.92);--mm-line:rgba(255,255,255,.15);--mm-hi:inset 0 1px 0 rgba(255,255,255,.10);--mm-sh:0 12px 34px rgba(0,0,0,.22);--mm-hover:rgba(255,255,255,.09);--mm-blur:blur(26px) saturate(1.5);
-  --mm-scene:radial-gradient(38vw 30vh at 78% 16%,#ffd9a0 0,rgba(255,196,128,.85) 30%,transparent 70%),radial-gradient(70vw 46vh at 20% 4%,#3f5f8f 0,rgba(63,95,143,.0) 72%),radial-gradient(60vw 40vh at 96% 44%,#e58a4e 0,transparent 70%),radial-gradient(64vw 52vh at 6% 62%,#9c3f22 0,transparent 68%),radial-gradient(54vw 44vh at 58% 96%,#c96a34 0,transparent 70%),radial-gradient(40vw 36vh at 30% 100%,#5f7f55 0,transparent 70%),linear-gradient(180deg,#31476e 0,#b9735a 38%,#7a3420 70%,#3a1d17 100%);
+  --bg:#EAF0F0;--card:rgba(255,255,255,.6);--panel:rgba(255,255,255,.6);--field:#ffffff;
+  --ink:#15182d;--fg:#15182d;--mute:#4f5468;--muted:#4f5468;--mut:#4f5468;
+  --line:rgba(21,24,45,.11);--line2:rgba(21,24,45,.07);--soft:rgba(21,24,45,.05);--soft2:rgba(21,24,45,.07);--hover:rgba(21,24,45,.045);
+  --accent:#2b3bb8;--acc:#2b3bb8;--accent-d:#1f2c94;--acc2:#1f2c94;--on-accent:#ffffff;--accent-fg:#ffffff;--acc-ink:#ffffff;--accent-soft:#e7eafb;--accent-line:#c9cff0;
+  --mark:#f0a51a;--gold:#f0a51a;--dot:#c9cff0;
+  --ok:#0f7a4f;--ok-soft:#dcf3e8;--ok-bg:#dcf3e8;--good:#0f7a4f;--good-bg:#dcf3e8;--warn:#8f5b00;--warn-soft:#fbeed0;--warn-bg:#fbeed0;--bad:#b3261e;--bad-soft:#fbe1de;--bad-bg:#fbe1de;--info:#2b3bb8;--info-soft:#e7eafb;--info-bg:#e7eafb;
+  --rail:transparent;--rail-fg:#15182d;--rail-muted:#4f5468;--rail-on:rgba(255,255,255,.78);
+  --side:transparent;--side-ink:#15182d;--side-mut:#4f5468;--side-hover:rgba(21,24,45,.05);--side-on:rgba(255,255,255,.78);--side-on-ink:#15182d;--logo-filter:invert(1);
+  --band:transparent;--band2:transparent;--band-ink:#15182d;--band-muted:#4f5468;
+  --shadow:0 10px 30px rgba(60,66,96,.10);
+  --mm-pane:rgba(255,255,255,.36);--mm-glass:rgba(255,255,255,.74);--mm-glass-2:rgba(21,24,45,.04);--mm-glass-3:rgba(255,255,255,.95);--mm-line:rgba(21,24,45,.09);--mm-edge:rgba(255,255,255,.85);--mm-hi:inset 0 1px 0 rgba(255,255,255,.9);--mm-sh:0 10px 30px rgba(60,66,96,.10);--mm-pane-sh:0 30px 80px rgba(60,66,96,.16);--mm-hover:rgba(21,24,45,.045);--mm-pill-sh:0 2px 10px rgba(60,66,96,.10);--mm-blur:blur(22px) saturate(1.5);
+  --mm-scene:radial-gradient(58vw 60vh at 92% -6%,rgba(150,151,161,.78),transparent 66%),radial-gradient(46vw 50vh at -4% 18%,rgba(186,190,224,.85),transparent 66%),radial-gradient(52vw 54vh at 8% 104%,rgba(168,208,204,.9),transparent 66%),radial-gradient(40vw 42vh at 96% 86%,rgba(244,214,196,.9),transparent 66%),radial-gradient(34vw 34vh at 54% 48%,rgba(255,255,255,.75),transparent 70%);
   --mm-font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--display:var(--mm-font);--body:var(--mm-font);--sans:var(--mm-font);--mono:var(--mm-font);
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="eye"]){
+  --bg:#12151d;--card:rgba(255,255,255,.07);--panel:rgba(255,255,255,.07);--field:rgba(255,255,255,.08);
+  --ink:#eef0f6;--fg:#eef0f6;--mute:#b3b8c9;--muted:#b3b8c9;--mut:#b3b8c9;
+  --line:rgba(255,255,255,.13);--line2:rgba(255,255,255,.09);--soft:rgba(255,255,255,.07);--soft2:rgba(255,255,255,.10);--hover:rgba(255,255,255,.08);
+  --accent:#a9b4ff;--acc:#a9b4ff;--accent-d:#c3cbff;--acc2:#c3cbff;--on-accent:#10131c;--accent-fg:#10131c;--acc-ink:#10131c;--accent-soft:rgba(255,255,255,.14);--accent-line:rgba(255,255,255,.26);--dot:rgba(255,255,255,.3);
+  --ok:#7be0ae;--ok-soft:rgba(60,200,140,.18);--ok-bg:rgba(60,200,140,.18);--good:#7be0ae;--good-bg:rgba(60,200,140,.18);--warn:#f5c46b;--warn-soft:rgba(240,165,26,.2);--warn-bg:rgba(240,165,26,.2);--bad:#ffa399;--bad-soft:rgba(255,90,70,.22);--bad-bg:rgba(255,90,70,.22);--info:#a9b4ff;--info-soft:rgba(120,150,255,.2);--info-bg:rgba(120,150,255,.2);
+  --rail-fg:#ffffff;--rail-muted:#c6cada;--rail-on:rgba(255,255,255,.15);--side-ink:#ffffff;--side-mut:#c6cada;--side-hover:rgba(255,255,255,.08);--side-on:rgba(255,255,255,.16);--side-on-ink:#ffffff;--logo-filter:none;--band-ink:#ffffff;--band-muted:#c6cada;
+  --shadow:0 12px 34px rgba(0,0,0,.24);
+  --mm-pane:rgba(18,21,30,.5);--mm-glass:rgba(27,30,42,.6);--mm-glass-2:rgba(255,255,255,.06);--mm-glass-3:rgba(27,30,42,.94);--mm-line:rgba(255,255,255,.12);--mm-edge:rgba(255,255,255,.13);--mm-hi:inset 0 1px 0 rgba(255,255,255,.08);--mm-sh:0 12px 34px rgba(0,0,0,.24);--mm-pane-sh:0 30px 80px rgba(0,0,0,.4);--mm-hover:rgba(255,255,255,.07);--mm-pill-sh:none;
+  --mm-scene:radial-gradient(58vw 60vh at 92% -6%,rgba(86,96,150,.75),transparent 66%),radial-gradient(46vw 50vh at -4% 18%,rgba(74,62,110,.7),transparent 66%),radial-gradient(52vw 54vh at 8% 104%,rgba(28,92,92,.75),transparent 66%),radial-gradient(40vw 42vh at 96% 86%,rgba(120,72,56,.6),transparent 66%);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151d;--card:rgba(255,255,255,.07);--panel:rgba(255,255,255,.07);--field:rgba(255,255,255,.08);
+  --ink:#eef0f6;--fg:#eef0f6;--mute:#b3b8c9;--muted:#b3b8c9;--mut:#b3b8c9;
+  --line:rgba(255,255,255,.13);--line2:rgba(255,255,255,.09);--soft:rgba(255,255,255,.07);--soft2:rgba(255,255,255,.10);--hover:rgba(255,255,255,.08);
+  --accent:#a9b4ff;--acc:#a9b4ff;--accent-d:#c3cbff;--acc2:#c3cbff;--on-accent:#10131c;--accent-fg:#10131c;--acc-ink:#10131c;--accent-soft:rgba(255,255,255,.14);--accent-line:rgba(255,255,255,.26);--dot:rgba(255,255,255,.3);
+  --ok:#7be0ae;--ok-soft:rgba(60,200,140,.18);--ok-bg:rgba(60,200,140,.18);--good:#7be0ae;--good-bg:rgba(60,200,140,.18);--warn:#f5c46b;--warn-soft:rgba(240,165,26,.2);--warn-bg:rgba(240,165,26,.2);--bad:#ffa399;--bad-soft:rgba(255,90,70,.22);--bad-bg:rgba(255,90,70,.22);--info:#a9b4ff;--info-soft:rgba(120,150,255,.2);--info-bg:rgba(120,150,255,.2);
+  --rail-fg:#ffffff;--rail-muted:#c6cada;--rail-on:rgba(255,255,255,.15);--side-ink:#ffffff;--side-mut:#c6cada;--side-hover:rgba(255,255,255,.08);--side-on:rgba(255,255,255,.16);--side-on-ink:#ffffff;--logo-filter:none;--band-ink:#ffffff;--band-muted:#c6cada;
+  --shadow:0 12px 34px rgba(0,0,0,.24);
+  --mm-pane:rgba(18,21,30,.5);--mm-glass:rgba(27,30,42,.6);--mm-glass-2:rgba(255,255,255,.06);--mm-glass-3:rgba(27,30,42,.94);--mm-line:rgba(255,255,255,.12);--mm-edge:rgba(255,255,255,.13);--mm-hi:inset 0 1px 0 rgba(255,255,255,.08);--mm-sh:0 12px 34px rgba(0,0,0,.24);--mm-pane-sh:0 30px 80px rgba(0,0,0,.4);--mm-hover:rgba(255,255,255,.07);--mm-pill-sh:none;
+  --mm-scene:radial-gradient(58vw 60vh at 92% -6%,rgba(86,96,150,.75),transparent 66%),radial-gradient(46vw 50vh at -4% 18%,rgba(74,62,110,.7),transparent 66%),radial-gradient(52vw 54vh at 8% 104%,rgba(28,92,92,.75),transparent 66%),radial-gradient(40vw 42vh at 96% 86%,rgba(120,72,56,.6),transparent 66%);
   color-scheme:dark}
 /* Threads has a third, sepia reading theme. It keeps its own colours; only the typeface changes. */
-:root[data-theme="eye"]{--mm-pane:transparent;--mm-glass:var(--panel);--mm-glass-2:var(--field);--mm-glass-3:var(--panel);--mm-line:var(--line);--mm-hi:0 0 transparent;--mm-sh:0 0 transparent;--mm-hover:var(--hover);--mm-blur:none;--mm-scene:none;--mm-font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme="eye"]{--mm-pane:transparent;--mm-glass:var(--panel);--mm-glass-2:var(--field);--mm-glass-3:var(--panel);--mm-line:var(--line);--mm-edge:var(--line);--mm-hi:0 0 transparent;--mm-sh:0 0 transparent;--mm-pane-sh:none;--mm-hover:var(--hover);--mm-pill-sh:none;--mm-blur:none;--mm-scene:none;--mm-font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
 
-/* ---------- the scene, the pane of glass, the typeface ---------- */
+/* ---------- the backdrop, the pane of glass, the typeface ---------- */
 html[data-app]{background:var(--bg);background-image:var(--mm-scene);background-attachment:fixed;background-size:cover}
 html[data-app] body{font-family:var(--mm-font);background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased}
-html[data-app] body:before{content:"";position:fixed;inset:12px;z-index:-1;pointer-events:none;border-radius:20px;border:1px solid var(--mm-line);background:var(--mm-pane);-webkit-backdrop-filter:blur(34px) saturate(1.5);backdrop-filter:blur(34px) saturate(1.5);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+html[data-app] body:before{content:"";position:fixed;inset:12px;z-index:-1;pointer-events:none;border-radius:20px;border:1px solid var(--mm-edge);background:var(--mm-pane);-webkit-backdrop-filter:blur(34px) saturate(1.5);backdrop-filter:blur(34px) saturate(1.5);box-shadow:var(--mm-pane-sh)}
 html[data-app][data-theme="eye"] body{background:var(--bg)}
 html[data-app][data-theme="eye"] body:before{display:none}
 @media (max-width:860px){html[data-app] body:before{inset:0;border-radius:0;border:0}}
 html[data-app] :focus-visible{outline-color:var(--accent)}
 
-/* ---------- cards. The list names each app's panels. ---------- */
-html[data-app="home"] :is(.card,.panel,.band,.apps,details.fold,.modal,#gate .box,.viz-tip),
+/* ---------- frosted cards. The list names each app's panels. ---------- */
+html[data-app="home"] :is(.card,.panel,.band,.apps,details.fold,.modal,#gate .box),
 html[data-app="production"] :is(.card,.tile,.modal,.bot),
 html[data-app="attendance"] :is(.card,.cal),
 html[data-app="threads"] :is(.card,.clist,.phead,.comp,.mlist,.nlist,.npanel,.choice,.drawer),
 html[data-app="sales"] :is(.tw,.chart,.step,.ans,#gate .box),
 html[data-app="stock"] :is(.search,.row,.loc,.empty,.tile),
 html[data-app="ads"] :is(.card,.note,.flag,#gate .box){
-  background:var(--mm-glass);background-image:none;border-color:var(--mm-line);-webkit-backdrop-filter:var(--mm-blur);backdrop-filter:var(--mm-blur);box-shadow:var(--mm-hi),var(--mm-sh)}
+  background:var(--mm-glass);background-image:none;border-color:var(--mm-edge);-webkit-backdrop-filter:var(--mm-blur);backdrop-filter:var(--mm-blur);box-shadow:var(--mm-hi),var(--mm-sh)}
+html[data-app="home"] .viz-tip{background:var(--mm-glass-3);border-color:var(--mm-line)}
 
-/* Light theme: the cards turn white, and everything inside a card uses the light colours. */
-@media (prefers-color-scheme:light){
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="home"] :is(.card,.panel,.band,.apps,details.fold,.modal,#gate .box,.viz-tip),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="production"] :is(.card,.tile,.modal,.bot),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="attendance"] :is(.card,.cal),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="threads"] :is(.card,.clist,.phead,.comp,.mlist,.nlist,.npanel,.choice,.drawer),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="sales"] :is(.tw,.chart,.step,.ans,#gate .box),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="stock"] :is(.search,.row,.loc,.empty,.tile),
-:root:not([data-theme="dark"]):not([data-theme="eye"])[data-app="ads"] :is(.card,.note,.flag,#gate .box){
-  --card:#ffffff;--panel:#ffffff;--field:#ffffff;--ink:#15182d;--fg:#15182d;--mute:#5d6278;--muted:#5d6278;--mut:#5d6278;
-  --line:#e3e5ec;--line2:#eceef3;--soft:#f3f4f8;--soft2:#eceef4;--hover:#f5f6fa;
-  --accent:#b4481c;--acc:#b4481c;--accent-d:#8f3613;--acc2:#8f3613;--on-accent:#ffffff;--accent-fg:#ffffff;--acc-ink:#ffffff;--accent-soft:#fbe9df;--accent-line:#f0c9b5;--dot:#d9dbe4;
-  --ok:#0f7a4f;--ok-soft:#dcf3e8;--ok-bg:#dcf3e8;--good:#0f7a4f;--good-bg:#dcf3e8;--warn:#8f5b00;--warn-soft:#fbeed0;--warn-bg:#fbeed0;--bad:#b3261e;--bad-soft:#fbe1de;--bad-bg:#fbe1de;--info:#2b3bb8;--info-soft:#e7eafb;--info-bg:#e7eafb;
-  --mm-glass:#ffffff;--mm-glass-2:rgba(21,24,45,.045);--mm-glass-3:#ffffff;--mm-line:rgba(21,24,45,.10);--mm-hover:rgba(21,24,45,.05);--mm-hi:0 0 transparent;--mm-sh:0 14px 34px rgba(0,0,0,.20);--mm-blur:none;--logo-filter:invert(1);
-  color:var(--ink);color-scheme:light}}
-:root[data-theme="light"][data-app="home"] :is(.card,.panel,.band,.apps,details.fold,.modal,#gate .box,.viz-tip),
-:root[data-theme="light"][data-app="production"] :is(.card,.tile,.modal,.bot),
-:root[data-theme="light"][data-app="attendance"] :is(.card,.cal),
-:root[data-theme="light"][data-app="threads"] :is(.card,.clist,.phead,.comp,.mlist,.nlist,.npanel,.choice,.drawer),
-:root[data-theme="light"][data-app="sales"] :is(.tw,.chart,.step,.ans,#gate .box),
-:root[data-theme="light"][data-app="stock"] :is(.search,.row,.loc,.empty,.tile),
-:root[data-theme="light"][data-app="ads"] :is(.card,.note,.flag,#gate .box){
-  --card:#ffffff;--panel:#ffffff;--field:#ffffff;--ink:#15182d;--fg:#15182d;--mute:#5d6278;--muted:#5d6278;--mut:#5d6278;
-  --line:#e3e5ec;--line2:#eceef3;--soft:#f3f4f8;--soft2:#eceef4;--hover:#f5f6fa;
-  --accent:#b4481c;--acc:#b4481c;--accent-d:#8f3613;--acc2:#8f3613;--on-accent:#ffffff;--accent-fg:#ffffff;--acc-ink:#ffffff;--accent-soft:#fbe9df;--accent-line:#f0c9b5;--dot:#d9dbe4;
-  --ok:#0f7a4f;--ok-soft:#dcf3e8;--ok-bg:#dcf3e8;--good:#0f7a4f;--good-bg:#dcf3e8;--warn:#8f5b00;--warn-soft:#fbeed0;--warn-bg:#fbeed0;--bad:#b3261e;--bad-soft:#fbe1de;--bad-bg:#fbe1de;--info:#2b3bb8;--info-soft:#e7eafb;--info-bg:#e7eafb;
-  --mm-glass:#ffffff;--mm-glass-2:rgba(21,24,45,.045);--mm-glass-3:#ffffff;--mm-line:rgba(21,24,45,.10);--mm-hover:rgba(21,24,45,.05);--mm-hi:0 0 transparent;--mm-sh:0 14px 34px rgba(0,0,0,.20);--mm-blur:none;--logo-filter:invert(1);
-  color:var(--ink);color-scheme:light}
-
-/* ---------- menus, headers and bands sit straight on the glass ---------- */
+/* ---------- menus, headers and bands sit straight on the glass; fix the bits that assumed a dark bar ---------- */
 html[data-app] :is(.side,.tabbar,.band){box-shadow:none}
 html[data-app="sales"] header,html[data-app="production"] .side,html[data-app="threads"] .side{border-right:1px solid var(--mm-line)}
-html[data-app="attendance"] header,html[data-app="stock"] header{background:transparent;border-bottom:1px solid var(--mm-line)}
+html[data-app="sales"] nav button:hover,html[data-app="production"] .side .nav a:hover,html[data-app="production"] .side .btn:hover{background:var(--mm-hover)}
+html[data-app="sales"] nav button.on,html[data-app="production"] .side .nav a.on{color:var(--rail-fg);box-shadow:var(--mm-pill-sh)}
+html[data-app="sales"] :is(.fresh,.whoami a.home,.whoami button),html[data-app="production"] .side .me,html[data-app="production"] .side .btn,html[data-app="stock"] :is(.store-btn,.theme-btn){border-color:var(--mm-line)}
+html[data-app="attendance"] header,html[data-app="stock"] header{background:transparent;border-bottom:1px solid var(--mm-line);color:var(--ink)}
+html[data-app="attendance"] header .btn{color:var(--ink)}
+html[data-app="stock"] :is(.brand,.fresh){color:inherit}
 html[data-app="attendance"] nav,html[data-app="threads"] .tabbar{background:var(--mm-pane);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border-color:var(--mm-line)}
-html[data-app="threads"] .nav.on,html[data-app="threads"] .tb.on{color:var(--side-on-ink)}
+html[data-app="threads"] .nav.on,html[data-app="threads"] .tb.on{color:var(--side-on-ink);box-shadow:var(--mm-pill-sh)}
+html[data-app="threads"] .side .logo{filter:var(--logo-filter)}
 html[data-app="sales"] #gate,html[data-app="ads"] #gate{background:var(--bg);background-image:var(--mm-scene);background-size:cover}
 html[data-app="sales"] #gate button[type=submit]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 html[data-app="sales"] #gate button.alt{background:var(--mm-glass-2);border-color:var(--mm-line);color:var(--fg)}
 html[data-app="ads"] body .band{background-image:none;border-bottom:1px solid var(--mm-line)}
-html[data-app="ads"] .switch button[aria-selected="true"]{background:rgba(255,255,255,.18);color:#fff}
+html[data-app="ads"] .band :is(h1,h2){color:var(--ink)}
+html[data-app="ads"] .switch{background:var(--mm-glass-2);border-color:var(--mm-line)}
+html[data-app="ads"] .switch button[aria-selected="true"]{background:var(--rail-on);color:var(--ink);box-shadow:var(--mm-pill-sh)}
+html[data-app="ads"] :is(.switch button:not([aria-selected="true"]),.who button,.who a.home,.jump a,.mside a[data-k]):hover{background:var(--mm-hover)}
+html[data-app="ads"] :is(.who button,.who a.home,.jump a){border-color:var(--mm-line)}
+html[data-app="ads"] .mside a[data-k].on{background:var(--rail-on);box-shadow:var(--mm-pill-sh)}
 
 /* ---------- main buttons: on hover a paper plane appears, flies off and comes back, again and again ---------- */
 html[data-app]:not([data-app="home"]) :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]){transition:transform .15s ease}
@@ -95,5 +99,5 @@ html[data-app]:not([data-app="home"]) :is(.btn.pri,.btn.primary,.askbox button,#
 @keyframes mm-fly{0%{-webkit-mask-position:center;mask-position:center;opacity:1}42%{-webkit-mask-position:15px -15px;mask-position:15px -15px;opacity:0}43%{-webkit-mask-position:-15px 15px;mask-position:-15px 15px;opacity:0}100%{-webkit-mask-position:center;mask-position:center;opacity:1}}
 @media (prefers-reduced-motion:reduce){html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]):after{animation:none!important}html[data-app] :is(.btn.pri,.btn.primary):hover{transform:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root:not([data-theme="eye"]){--mm-pane:rgba(17,19,27,.9);--mm-glass:rgba(22,24,33,.94)}
+  :root:not([data-theme="eye"]){--mm-pane:var(--bg);--mm-glass:var(--field)}
 }
