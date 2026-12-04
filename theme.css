@@ -1,0 +1,109 @@
+/* Mulmul shared look. Every Mulmul app links this one file after its own styles, so the look is changed here once and
+   shows up everywhere. Each app keeps its own layout; this file sets the colours, the typeface, the frosted panels and the
+   main-button animation. If this file cannot be loaded an app simply shows its older built-in look.
+   Apps mark themselves with <html data-app="…">. Light and dark follow the same rule as the apps: <html data-theme>, else the device. */
+
+/* ---------- colours, under every name the apps use ---------- */
+:root:not([data-theme="eye"]){
+  --bg:#f1f2f6;--card:#ffffff;--panel:#ffffff;--field:#ffffff;
+  --ink:#15182d;--fg:#15182d;--mute:#5d6278;--muted:#5d6278;--mut:#5d6278;
+  --line:#dfe2ea;--line2:#e9ebf1;--soft:#f1f2f7;--soft2:#eceef4;--hover:#f3f4fa;
+  --accent:#2b3bb8;--acc:#2b3bb8;--accent-d:#1f2c94;--acc2:#1f2c94;--on-accent:#ffffff;--accent-fg:#ffffff;--acc-ink:#ffffff;--accent-soft:#e7eafb;--accent-line:#c9cff0;
+  --mark:#f0a51a;--gold:#f0a51a;--dot:#c9cff0;
+  --ok:#0f7a4f;--ok-soft:#dcf3e8;--ok-bg:#dcf3e8;--good:#0f7a4f;--good-bg:#dcf3e8;--warn:#8f5b00;--warn-soft:#fbeed0;--warn-bg:#fbeed0;--bad:#b3261e;--bad-soft:#fbe1de;--bad-bg:#fbe1de;--info:#2b3bb8;--info-soft:#e7eafb;--info-bg:#e7eafb;
+  --mm-glass:rgba(255,255,255,.5);--mm-glass-2:rgba(255,255,255,.46);--mm-glass-3:rgba(255,255,255,.84);--mm-line:rgba(21,24,45,.09);--mm-hi:inset 0 1px 0 rgba(255,255,255,.7);--mm-sh:0 10px 34px rgba(21,24,45,.07);--mm-hover:rgba(43,59,184,.06);
+  --mm-wash:radial-gradient(64vw 58vh at 90% -10%,rgba(43,59,184,.32),transparent 64%),radial-gradient(56vw 56vh at -6% 106%,rgba(240,165,26,.30),transparent 64%),radial-gradient(48vw 48vh at 50% 56%,rgba(0,184,148,.14),transparent 64%);
+  /* side menus and header bands are light glass with dark text */
+  --rail:var(--mm-glass);--rail-fg:#15182d;--rail-muted:#5d6278;--rail-on:#e7eafb;
+  --side:var(--mm-glass);--side-ink:#15182d;--side-mut:#5d6278;--side-hover:rgba(43,59,184,.06);--side-on:#e7eafb;--side-on-ink:#2b3bb8;--logo-filter:invert(1);
+  --band:transparent;--band2:transparent;--band-ink:#15182d;--band-muted:#5d6278;
+  --shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 34px rgba(21,24,45,.07);
+  --mm-font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--display:var(--mm-font);--body:var(--mm-font);--sans:var(--mm-font);--mono:var(--mm-font);
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="eye"]){
+  --bg:#0e1020;--card:#171a2e;--panel:#171a2e;--field:#1b1f36;
+  --ink:#eceefa;--fg:#eceefa;--mute:#9aa0bd;--muted:#9aa0bd;--mut:#9aa0bd;
+  --line:#2b2f4a;--line2:#23273f;--soft:#1f2340;--soft2:#232847;--hover:#1c2038;
+  --accent:#98a3ff;--acc:#98a3ff;--accent-d:#b3bbff;--acc2:#b3bbff;--on-accent:#0e1020;--accent-fg:#0e1020;--acc-ink:#0e1020;--accent-soft:#252b5e;--accent-line:#39418a;
+  --dot:#39418a;
+  --ok:#6fdca6;--ok-soft:#123a2a;--ok-bg:#123a2a;--good:#6fdca6;--good-bg:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--warn-bg:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--bad-bg:#4a1a16;--info:#98a3ff;--info-soft:#252b5e;--info-bg:#252b5e;
+  --mm-glass:rgba(23,26,46,.52);--mm-glass-2:rgba(255,255,255,.045);--mm-glass-3:rgba(23,26,46,.9);--mm-line:rgba(255,255,255,.10);--mm-hi:inset 0 1px 0 rgba(255,255,255,.07);--mm-sh:0 10px 34px rgba(0,0,0,.28);--mm-hover:rgba(255,255,255,.05);
+  --mm-wash:radial-gradient(64vw 58vh at 90% -10%,rgba(92,108,255,.34),transparent 64%),radial-gradient(56vw 56vh at -6% 106%,rgba(240,165,26,.15),transparent 64%),radial-gradient(48vw 48vh at 50% 56%,rgba(0,168,136,.10),transparent 64%);
+  --rail-fg:#eceefa;--rail-muted:#9aa0bd;--rail-on:#252b5e;--side-ink:#eceefa;--side-mut:#9aa0bd;--side-hover:rgba(255,255,255,.05);--side-on:#252b5e;--side-on-ink:#b3bbff;--logo-filter:none;
+  --band-ink:#eceefa;--band-muted:#9aa0bd;--shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 34px rgba(0,0,0,.28);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1020;--card:#171a2e;--panel:#171a2e;--field:#1b1f36;
+  --ink:#eceefa;--fg:#eceefa;--mute:#9aa0bd;--muted:#9aa0bd;--mut:#9aa0bd;
+  --line:#2b2f4a;--line2:#23273f;--soft:#1f2340;--soft2:#232847;--hover:#1c2038;
+  --accent:#98a3ff;--acc:#98a3ff;--accent-d:#b3bbff;--acc2:#b3bbff;--on-accent:#0e1020;--accent-fg:#0e1020;--acc-ink:#0e1020;--accent-soft:#252b5e;--accent-line:#39418a;
+  --dot:#39418a;
+  --ok:#6fdca6;--ok-soft:#123a2a;--ok-bg:#123a2a;--good:#6fdca6;--good-bg:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--warn-bg:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--bad-bg:#4a1a16;--info:#98a3ff;--info-soft:#252b5e;--info-bg:#252b5e;
+  --mm-glass:rgba(23,26,46,.52);--mm-glass-2:rgba(255,255,255,.045);--mm-glass-3:rgba(23,26,46,.9);--mm-line:rgba(255,255,255,.10);--mm-hi:inset 0 1px 0 rgba(255,255,255,.07);--mm-sh:0 10px 34px rgba(0,0,0,.28);--mm-hover:rgba(255,255,255,.05);
+  --mm-wash:radial-gradient(64vw 58vh at 90% -10%,rgba(92,108,255,.34),transparent 64%),radial-gradient(56vw 56vh at -6% 106%,rgba(240,165,26,.15),transparent 64%),radial-gradient(48vw 48vh at 50% 56%,rgba(0,168,136,.10),transparent 64%);
+  --rail-fg:#eceefa;--rail-muted:#9aa0bd;--rail-on:#252b5e;--side-ink:#eceefa;--side-mut:#9aa0bd;--side-hover:rgba(255,255,255,.05);--side-on:#252b5e;--side-on-ink:#b3bbff;--logo-filter:none;
+  --band-ink:#eceefa;--band-muted:#9aa0bd;--shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 34px rgba(0,0,0,.28);color-scheme:dark}
+
+/* Threads has a third, sepia reading theme. It keeps its own colours; only the typeface changes. */
+:root[data-theme="eye"]{--mm-glass:var(--panel);--mm-glass-2:var(--field);--mm-glass-3:var(--panel);--mm-line:var(--line);--mm-hi:0 0 transparent;--mm-sh:0 0 transparent;--mm-hover:var(--hover);--mm-wash:none;--mm-font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+
+/* ---------- typeface and the colour wash behind everything ---------- */
+html[data-app]{background:var(--bg)}
+html[data-app] body{font-family:var(--mm-font);background:transparent;-webkit-font-smoothing:antialiased}
+html[data-app] body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg);background-image:var(--mm-wash)}
+html[data-app] :focus-visible{outline-color:var(--accent)}
+
+/* ---------- frosted panels: G1 is a panel, G2 a layer inside a panel ---------- */
+html[data-app="production"] :is(.side,.card,.tile,.modal,.bot),
+html[data-app="attendance"] :is(.card,nav,header),
+html[data-app="threads"] :is(.side,.tabbar,.card,.clist,.phead,.comp,.mlist,.nlist,.npanel,.choice,.drawer),
+html[data-app="sales"] :is(header,.tw,.chart,.step,.ans,#gate .box),
+html[data-app="stock"] :is(header,.search,.row,.loc,.empty,.tile),
+html[data-app="ads"] :is(.band,.card,.note,.flag,.chip,#gate .box){
+  background:var(--mm-glass);background-image:none;border-color:var(--mm-line);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:var(--mm-hi),var(--mm-sh)}
+html[data-app="production"] :is(.btn:not(.primary),input:not([type=checkbox]):not([type=radio]),select,textarea),
+html[data-app="attendance"] :is(.btn:not(.pri),.cal .d,input:not([type=checkbox]):not([type=radio]),select,textarea),
+html[data-app="threads"] :is(.btn:not(.pri),.aimsg .bub,.pick),
+html[data-app="sales"] :is(.btn:not(.primary),.sugg button,.filters select,.filters input,.msel>button),
+html[data-app="stock"] :is(.browse select),
+html[data-app="ads"] :is(.controls input,.controls select){
+  background:var(--mm-glass-2);border-color:var(--mm-line);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+html[data-app] :is(.side,header,nav,.tabbar,.band){box-shadow:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--mm-glass:var(--card);--mm-glass-2:var(--card)}
+}
+
+/* ---------- menus and bands: fix the bits that assumed a dark background ---------- */
+html[data-app="sales"] header{border-right:1px solid var(--mm-line)}
+html[data-app="sales"] nav button:hover{background:var(--mm-hover)}
+html[data-app="sales"] nav button.on{color:var(--accent)}
+html[data-app="sales"] :is(.fresh,.whoami a.home,.whoami button){border-color:var(--mm-line)}
+html[data-app="sales"] #gate,html[data-app="ads"] #gate{background:var(--bg);background-image:var(--mm-wash)}
+html[data-app="sales"] #gate button[type=submit]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+html[data-app="sales"] #gate button.alt{background:var(--mm-glass-2);border-color:var(--mm-line);color:var(--fg)}
+html[data-app="sales"] .askbox button{color:var(--accent-fg)}
+html[data-app="production"] .side{border-right:1px solid var(--mm-line)}
+html[data-app="production"] .side .nav a:hover{background:var(--mm-hover)}
+html[data-app="production"] .side .nav a.on{color:var(--accent)}
+html[data-app="production"] .side .me,html[data-app="production"] .side .btn{border-color:var(--mm-line)}
+html[data-app="production"] .side .btn:hover{background:var(--mm-hover)}
+html[data-app="attendance"] header,html[data-app="attendance"] header .btn{color:var(--ink)}
+html[data-app="threads"] .side{border-right:1px solid var(--mm-line)}
+html[data-app="threads"] .badge{color:var(--acc-ink)}
+html[data-app="threads"] .side .logo{filter:var(--logo-filter)}
+html[data-app="stock"] :is(.brand,.fresh){color:inherit}
+html[data-app="stock"] :is(.store-btn,.theme-btn){border-color:var(--mm-line)}
+html[data-app="ads"] body .band{background-image:none;border-bottom:1px solid var(--mm-line)}
+html[data-app="ads"] .band :is(h1,h2){color:var(--ink)}
+html[data-app="ads"] .switch button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+html[data-app="ads"] .switch button:not([aria-selected="true"]):hover,html[data-app="ads"] .who button:hover,html[data-app="ads"] .who a.home:hover{background:var(--mm-hover)}
+html[data-app="ads"] .who button,html[data-app="ads"] .who a.home{border-color:var(--mm-line)}
+
+/* ---------- main buttons: on hover a paper plane appears, flies off and comes back, again and again ---------- */
+html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]){box-shadow:0 6px 18px -6px var(--accent);transition:transform .15s ease}
+html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]):not(:disabled):hover{transform:translateY(-1px)}
+html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]):after{content:"";display:inline-block;vertical-align:-2px;width:0;height:15px;margin-left:0;background:currentColor;opacity:0;transition:width .2s ease,margin-left .2s ease,opacity .2s ease;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10 14M21 3l-7 18-4-7-7-4z'/%3E%3C/svg%3E") center/15px 15px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10 14M21 3l-7 18-4-7-7-4z'/%3E%3C/svg%3E") center/15px 15px no-repeat}
+html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]):not(:disabled):is(:hover,:focus-visible):after{width:15px;margin-left:8px;opacity:1;animation:mm-fly 1s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes mm-fly{0%{-webkit-mask-position:center;mask-position:center;opacity:1}42%{-webkit-mask-position:15px -15px;mask-position:15px -15px;opacity:0}43%{-webkit-mask-position:-15px 15px;mask-position:-15px 15px;opacity:0}100%{-webkit-mask-position:center;mask-position:center;opacity:1}}
+@media (prefers-reduced-motion:reduce){html[data-app] :is(.btn.pri,.btn.primary,.askbox button,#gate button[type=submit]):after{animation:none!important}html[data-app] :is(.btn.pri,.btn.primary):hover{transform:none}}
