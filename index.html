@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -63,13 +63,13 @@ input:not([type=checkbox]),select{width:100%;border:1px solid var(--line);backgr
 .knot:after{content:"";position:absolute;left:6px;right:6px;bottom:5px;height:3px;border-radius:2px;background:var(--mark)}
 
 /* shell: a light side menu, content on the right */
-#app{display:flex;min-height:100%}
-.side{width:232px;flex:none;background:var(--card);border-right:1px solid var(--line);padding:18px 12px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+#app{display:flex;min-height:100%;padding:12px}
+.side{width:232px;flex:none;background:var(--card);border-right:1px solid var(--line);padding:18px 12px 14px;display:flex;flex-direction:column;position:sticky;top:12px;height:calc(100vh - 24px);overflow-y:auto;border-radius:20px 0 0 20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em;padding:2px 8px 18px}
 .navh{font-size:12px;font-weight:600;color:var(--mute);padding:14px 10px 6px}
 .nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--mute);padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:550;text-align:left;text-decoration:none;font-size:14.5px}
 .nav:hover{background:var(--hover);color:var(--ink)}
-.nav.on{background:var(--accent-soft);color:var(--accent)}
+.nav.on{background:var(--accent-soft);color:#fff}
 .nav svg{width:18px;height:18px;flex:none}
 .nav .ext{margin-left:auto;width:13px;height:13px;opacity:.55}
 .nav .cnt{margin-left:auto;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;padding:0 7px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
@@ -210,13 +210,14 @@ details.fold>div{padding:0 0 18px}
 :root[data-theme="dark"]{--glass:rgba(23,26,46,.52);--glass-2:rgba(255,255,255,.045);--glass-3:rgba(23,26,46,.88);--glass-line:rgba(255,255,255,.10);--glass-hi:inset 0 1px 0 rgba(255,255,255,.07);--glass-sh:0 10px 34px rgba(0,0,0,.28);--hover:rgba(255,255,255,.045);
 --wash:radial-gradient(62vw 54vh at 88% -12%,rgba(92,108,255,.34),transparent 62%),radial-gradient(52vw 52vh at -8% 108%,rgba(240,165,26,.15),transparent 62%),radial-gradient(44vw 44vh at 52% 58%,rgba(0,168,136,.10),transparent 62%)}
 body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--wash),var(--bg)}
-.card,.panel,.band,.apps,details.fold,.side,.mtop,.tabbar,.modal,#gate .box{background:var(--glass);border-color:var(--glass-line);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:var(--glass-hi),var(--glass-sh)}
-.side{box-shadow:none}.mtop,.tabbar{box-shadow:none}
-.tw,.btn:not(.pri),.tab:not(.on),input:not([type=checkbox]),select,.pick,.app .glyph,.av,.pill:not(.ok):not(.warn):not(.bad){background:var(--glass-2);border-color:var(--glass-line);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
-.card.tw{background:var(--glass)}
-.viz-tip{background:var(--glass-3);border-color:var(--glass-line);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
-.kpi,.app,.q,th,td,.li,.item,.side .me{border-color:var(--glass-line)}
-.skel{background:var(--glass-2)}
+.card,.panel,.band,.apps,details.fold,.modal,#gate .box{background:var(--mm-glass);border-color:var(--mm-line);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:var(--mm-hi),var(--mm-sh)}
+.side{background:transparent;border-right:1px solid var(--mm-line)}
+.mtop,.tabbar{background:var(--mm-pane);border-color:var(--mm-line);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+.tw,.btn:not(.pri),.tab:not(.on),input:not([type=checkbox]),select,.pick,.app .glyph,.av,.pill:not(.ok):not(.warn):not(.bad){background:var(--mm-glass-2);border-color:var(--mm-line);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.card.tw{background:var(--mm-glass)}
+.viz-tip{background:var(--mm-glass-3);border-color:var(--mm-line);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+.kpi,.app,.q,th,td,.li,.item,.side .me{border-color:var(--mm-line)}
+.skel{background:var(--mm-glass-2)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .card,.panel,.band,.apps,details.fold,.side,.mtop,.tabbar,.modal,#gate .box,.card.tw,.viz-tip{background:var(--card)}
   .tw,.btn:not(.pri),.tab:not(.on),input:not([type=checkbox]),select,.pick{background:var(--card)}
@@ -229,10 +230,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .grp>header h2{font-size:19px;letter-spacing:-.015em;flex:1;min-width:0}
 .grp>header a{font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
 .grp>header a:hover{text-decoration:underline}
-.gw{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .panel>.pt{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 12px}
 .queue+.band{margin-top:14px}
-.q.you{background:var(--glass-2)}
+.q.you{background:var(--mm-glass-2)}
 
 /* Main buttons: on hover the label turns into the win, and the paper plane flies off and comes back, again and again. */
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -249,11 +249,35 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .btn.pri:not(:disabled):hover{transform:translateY(-1px)}
 @media (prefers-reduced-motion:reduce){.cta .pl svg{animation:none!important}.btn.pri:hover{transform:none}}
 
+/* Menu groups: a label you can click to fold the group away. */
+.navg{margin-top:6px}
+.navg>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--mute);padding:10px 10px 6px;border-radius:8px}
+.navg>summary::-webkit-details-marker{display:none}
+.navg>summary:hover{color:var(--ink)}
+.navg>summary:after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.navg[open]>summary:after{transform:rotate(45deg)}
+.navg>summary .sumn{font-weight:650;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:99px;background:var(--bad-soft);color:var(--bad)}
+.navg[open]>summary .sumn{display:none}
+/* Page groups are accordions: the heading says what is inside, so a closed group still tells you where things stand. */
+details.grp>summary{display:flex;align-items:baseline;gap:12px;margin:0 2px 12px;list-style:none;cursor:pointer;padding:0;color:var(--ink)}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary h2{font-size:19px;letter-spacing:-.015em}
+details.grp>summary .st{flex:1;min-width:0;font-size:13.5px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.grp>summary a{font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
+details.grp>summary a:hover{text-decoration:underline}
+details.grp>summary:after{content:"";align-self:center;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s;flex:none;margin:0 4px 3px 2px}
+details.grp[open]>summary:after{transform:rotate(-135deg);margin-bottom:-3px}
+details.grp:not([open]){border-bottom:1px solid var(--mm-line);padding-bottom:2px}
+.gw{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.qmore{margin:0}.qmore>summary{padding:11px 18px;border-top:1px solid var(--mm-line);font-size:13.5px}
+
 @media (max-width:860px){
   .side{display:none}
   .mtop{display:flex;align-items:center;gap:6px;background:var(--card);border-bottom:1px solid var(--line);padding:9px 12px 9px 14px;position:sticky;top:0;z-index:5}
   .mtop b{flex:1;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+  #app{padding:0}
   .view{padding:18px 14px 96px}
+  details.grp>summary .st{display:none}
   h1{font-size:24px}
   .g2,.g3{grid-template-columns:1fr}
   .band{grid-template-columns:1fr 1fr}
@@ -276,6 +300,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<!-- The shared Mulmul look. Colours, glass and typeface live in theme.css so every app changes together. -->
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div id="gate" hidden>
@@ -464,17 +490,26 @@ const ico = (k, cls) => `<svg ${cls ? `class="${cls}" ` : ''}viewBox="0 0 24 24"
 const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps'], ['people', 'People']].concat(admin ? [['admin', 'Admin'], ['integrations', 'Integrations']] : []);
 const DASH_KEYS = ['ads-control', 'sales', 'production'];                 // these become sections of this app; for now they open their own pages
 const navBtn = ([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`;
+/* The menu is in labelled groups that fold. Which groups are open is remembered on this device. */
+const navOpen = k => { try { const m = JSON.parse(localStorage.getItem('mm_nav') || '{}'); return k in m ? m[k] : null; } catch (e) { return null; } };
+const group = (k, label, body, openByDefault, badge) => { if (!body) return ''; const o = navOpen(k);
+  return `<details class="navg" data-g="${k}" ${(o == null ? openByDefault : o) ? 'open' : ''}><summary>${label}${badge ? `<span class="sumn">${badge}</span>` : ''}</summary>${body}</details>`; };
 function sideHTML() {
-  const nav = NAV(), dash = shown();          // every app this person can open, in one list
+  const nav = NAV(), apps = shown(), link = a => { const x = S.nums[a.key] || {};
+    return `<a class="nav" href="${a.url}">${ico(a.key)}<span>${esc(a.name.replace(' & Replenishment', ''))}</span>${x.cls === 'bad' && x.raw && DASH_KEYS.includes(a.key) ? `<span class="cnt" title="${esc(x.num + ' ' + (x.lbl || ''))}">${esc(x.num)}</span>` : ico('ext', 'ext')}</a>`; };
+  const dash = apps.filter(a => DASH_KEYS.includes(a.key)), tools = apps.filter(a => !DASH_KEYS.includes(a.key)), company = nav.filter(([k]) => k !== 'overview' && k !== 'dashboards');
+  const alerts = dash.reduce((n, a) => { const x = S.nums[a.key] || {}; return n + (x.cls === 'bad' && x.raw ? 1 : 0); }, 0);
   return `<div class="brand"><span class="knot"></span>Mulmul</div>
     ${navBtn(nav[0])}
-    ${dash.length ? `<div class="navh">Dashboards</div>${dash.map(a => { const x = S.nums[a.key] || {};
-      return `<a class="nav" href="${a.url}">${ico(a.key)}<span>${esc(a.name.replace(' & Replenishment', ''))}</span>${x.cls === 'bad' && x.raw && DASH_KEYS.includes(a.key) ? `<span class="cnt" title="${esc(x.num + ' ' + (x.lbl || ''))}">${esc(x.num)}</span>` : ico('ext', 'ext')}</a>`; }).join('')}` : ''}
-    <div class="navh">Company</div>
-    ${nav.slice(1).map(navBtn).join('')}
+    ${group('dash', 'Dashboards', dash.map(link).join(''), true, alerts ? alerts + ' need a look' : '')}
+    ${group('tools', 'Team tools', tools.map(link).join(''), false)}
+    ${group('company', 'Company', company.map(navBtn).join(''), company.some(([k]) => k === S.view))}
     <div class="me"><span class="av">${esc(ini(uid))}</span><div class="who"><b>${esc(me.full_name || me.email || '')}</b><span>${esc(me.role || '')}</span></div></div>
     <div class="sidetools"><button class="icb" data-act="refresh" title="Refresh the numbers" aria-label="Refresh the numbers">${ico('refresh')}</button><button class="icb" data-act="theme" title="Theme: ${themeName()}. Click to change." aria-label="Theme: ${themeName()}. Click to change.">${ico('theme')}</button><span class="grow"></span><button class="btn sm ghost mut" data-act="signOut">Sign out</button></div>`;
 }
+document.addEventListener('toggle', e => { const d = e.target; if (!d.matches) return;
+  if (d.matches('.navg')) { try { const m = JSON.parse(localStorage.getItem('mm_nav') || '{}'); m[d.dataset.g] = d.open; localStorage.setItem('mm_nav', JSON.stringify(m)); } catch (x) {} }
+  if (d.matches('details.grp')) { try { const m = JSON.parse(localStorage.getItem('mm_ov') || '{}'); m[d.dataset.g] = d.open; localStorage.setItem('mm_ov', JSON.stringify(m)); } catch (x) {} } }, true);
 function renderShell() {
   const nav = NAV();
   $('#app').innerHTML = `<nav class="side" aria-label="Main menu">${sideHTML()}</nav>
@@ -568,16 +603,18 @@ function vizTip(hit, on) {
 
 /* ---------- overview: what needs attention, the day's figures, then detail ---------- */
 const URLS = Object.fromEntries(APPS.map(a => [a.key, a.url]));
+const ovOpen = (k, def) => { try { const m = JSON.parse(localStorage.getItem('mm_ov') || '{}'); return k in m ? m[k] : def; } catch (e) { return def; } };
+const acc = (k, title, href, go, open, body) => `<details class="grp" id="grp-${k}" data-g="${k}" hidden ${ovOpen(k, open) ? 'open' : ''}><summary><h2>${title}</h2><span class="st" id="st-${k}"></span>${href ? `<a href="${href}">${go}</a>` : ''}</summary>${body}</details>`;
 const risky = d => (Array.isArray(d && d.alerts) ? d.alerts : []).filter(a => /^(stop|hold)$/i.test(a.level || ''));
 VIEWS.overview = el => {
   el.innerHTML = `<div class="head"><div class="grow"><h1>Namaste ${esc((me.full_name || '').split(' ')[0] || '')}</h1>
       <div class="sync">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: IST })}. ${S.numsAt ? 'Updated ' + hm(S.numsAt) + '.' : 'Loading today’s numbers…'}</div></div></div>
     <section class="grp"><section class="panel queue" id="ov-queue"><header><h2>Needs attention</h2></header><div class="skel"></div></section><div class="band" id="ov-band" hidden></div></section>
-    <section class="grp" hidden><header><h2>Advertising</h2><a href="${URLS['ads-control']}">Open Ads Control</a></header><div class="grid gw"><section class="panel" id="ov-ads" hidden></section><section class="panel" id="ov-alerts" hidden></section></div></section>
-    <section class="grp" hidden><header><h2>Sales and stock</h2><a href="${URLS.sales}">Open Sales</a></header><div class="grid gw"><section class="panel" id="ov-sales" hidden></section><section class="panel" id="ov-low" hidden></section></div></section>
-    <section class="grp" id="grp-team" hidden><header><h2>Team</h2><span class="mut sm">Founders and admins only</span></header><div id="ov-team"></div><div id="ov-usage"></div></section>
-    <section class="grp" id="ov-apps" hidden></section>`;
+    ${acc('ads', 'Advertising', URLS['ads-control'], 'Open Ads Control', true, '<div class="grid gw"><section class="panel" id="ov-alerts" hidden></section><section class="panel" id="ov-ads" hidden></section></div>')}
+    ${acc('sales', 'Sales and stock', URLS.sales, 'Open Sales', true, '<div class="grid gw"><section class="panel" id="ov-low" hidden></section><section class="panel" id="ov-sales" hidden></section></div>')}
+    ${acc('team', 'Team', '', '', false, '<div id="ov-team"></div><div id="ov-usage"></div>')}`;
   const put = (id, html) => { const s = document.getElementById(id); if (s && html) { s.innerHTML = html; s.hidden = false; } return s; };
+  const say = (k, t) => { const e = document.getElementById('st-' + k); if (e) e.textContent = t; };
   const tidy = () => document.querySelectorAll('#view .grp>.grid').forEach(g => { const open = [...g.children].filter(c => !c.hidden).length; g.parentNode.hidden = !open; g.style.gridTemplateColumns = open === 1 ? '1fr' : ''; });
   tidy();
 
@@ -594,7 +631,7 @@ VIEWS.overview = el => {
     if (N.stock && N.stock.raw) add('warn', '!', 'Store stock was last updated ' + N.stock.num + ' ago', 'Stock figures may be out of date.', URLS.stock, 'Open Stock Lookup');
     if (N.threads && N.threads.raw) add('', N.threads.raw, pl(N.threads.raw, 'open task is', 'open tasks are') + ' assigned to you', N.threads.sub || '', URLS.threads, 'Open Threads');
     const order = { bad: 0, warn: 1, info: 2, '': 3 }; q.sort((a, b) => order[a.sev] - order[b.sev]);
-    put('ov-queue', `<header><h2>Needs attention</h2></header>` + (q.map((x, i) => `<a class="q ${x.sev}${x.sev ? '' : ' you'}" href="${x.href}"><span class="n">${esc(x.n)}</span><span class="t"><b>${esc(x.t)}</b><span>${x.s}</span></span>${i === 0 && x.sev ? `<span class="btn pri sm cta">${ctaHTML(x.go)}</span>` : `<span class="go">${esc(x.go)}</span>`}</a>`).join('')
+    put('ov-queue', `<header><h2>Needs attention</h2></header>` + (q.map((x, i) => `<a class="q ${x.sev}${x.sev ? '' : ' you'}" href="${x.href}"><span class="n">${esc(x.n)}</span><span class="t"><b>${esc(x.t)}</b><span>${x.s}</span></span>${i === 0 && x.sev ? `<span class="btn pri sm cta">${ctaHTML(x.go)}</span>` : `<span class="go">${esc(x.go)}</span>`}</a>`).map((h, i, all) => i === 4 && all.length > 5 ? `<details class="qmore"><summary>Show ${all.length - 4} more</summary>` + h : h).join('') + (q.length > 5 ? '</details>' : '')
       || '<div class="q clear"><span class="t"><b>Nothing needs you right now</b><span>Stock, ads, production and tasks are all in order.</span></span></div>'));
   });
 
@@ -612,6 +649,8 @@ VIEWS.overview = el => {
     }
     if (N.production && N.production.raw != null) k.push(`<a class="kpi" href="${URLS.production}"><span class="k">Late production steps</span><span class="v${N.production.raw ? ' down' : ''}">${esc(N.production.num)}</span><span class="d">${N.production.sub || ''}</span></a>`);
     put('ov-band', k.join(''));
+    if (d) { const act = risky(d); say('ads', (act.length ? act.length + ' ' + pl(act.length, 'product', 'products') + ' short of stock' : 'No stock alerts') + (d.totals && d.totals.spend != null ? ', ' + inrShort(d.totals.spend) + ' spent on ' + dm(d.day) : '')); }
+    if (rows && rows.length) { const by = {}; rows.forEach(r => { by[r.sale_date] = (by[r.sale_date] || 0) + (+r.units || 0); }); const last = Object.keys(by).sort().pop(); S.salesLine = num(by[last]) + ' units on ' + dm(last); say('sales', S.salesLine + (S.lowLine ? ', ' + S.lowLine : '')); }
 
     if (rows && rows.length) {
       const all = [...new Set(rows.map(r => r.channel))], size = c => rows.reduce((s, r) => s + (r.channel === c ? +r.units || 0 : 0), 0);
@@ -641,13 +680,14 @@ VIEWS.overview = el => {
   });
 
   DATA.low().then(l => { if (!l) return;
+    S.lowLine = l.no_production ? num(l.no_production) + ' running out with nothing coming' : 'nothing running out'; say('sales', (S.salesLine ? S.salesLine + ', ' : '') + S.lowLine);
     put('ov-low', `<h3 class="pt">Running low</h3>` + ((l.rows || []).slice(0, 5).map(r => `<div class="li"><span class="nm" title="${esc(r.name || '')}">${esc(r.name || '')}</span>${r.pr ? '' : '<span class="pill bad">None coming</span>'}
       <span class="x">${num(r.stock)} left<small>${num(r.u7)} sold in 7 days${r.pr ? ', ' + num(r.pr) + ' coming' : ''}</small></span></div>`).join('') || '<p class="mut" style="margin:0">Nothing is running low.</p>')
       + (l.count > 5 ? `<p class="mut sm" style="margin:10px 0 0">${num(l.count)} products have under 7 days of stock at the current pace; ${num(l.no_production)} with nothing in production.</p>` : ''));
     tidy(); });
 
   DATA.team().then(o => { if (!o) return;
-    { const g0 = document.getElementById('grp-team'); if (g0) g0.hidden = false; }
+    { const g0 = document.getElementById('grp-team'); if (g0) g0.hidden = false; say('team', num(o.open_tasks) + ' open tasks, ' + num(o.overdue) + ' overdue. Founders and admins only.'); }
     put('ov-team', `<details class="fold"><summary>Tasks and activity <span>${num(o.open_tasks)} open, ${num(o.overdue)} overdue</span></summary><div>
       <div class="minis">${mini(num(o.users), 'Active people')}${mini(num(o.pending), 'Awaiting approval', o.pending ? 'warn' : '')}${mini(num(o.messages_7d), 'Messages, 7 days')}${mini(num(o.open_tasks), 'Open tasks')}${mini(num(o.overdue), 'Overdue tasks', o.overdue ? 'bad' : '')}${mini(num(o.done_7d), 'Done, 7 days', 'ok')}${mini(num(o.meetings_7d), 'Meetings, next 7 days')}</div>
       <div class="grid g3"><div><h3>Tasks by team</h3>${tbl(o.by_team || [], [['name', 'Team'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
@@ -670,7 +710,8 @@ VIEWS.overview = el => {
       ${u.stores.map(s => `<tr><td>${esc(s.store === 'NONE' ? 'No store chosen' : s.store)}</td><td class="r">${num(s.days)}</td><td class="r">${num(s.opens)}</td><td class="r">${when(s.last_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No opens yet.</td></tr>'}</tbody></table></div></details></div></details>`); });
 
   const rest = shown().filter(a => !DASH_KEYS.includes(a.key));
-  if (rest.length) put('ov-apps', `<header><h2>Other apps</h2></header><div class="apps" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${rest.map(a => appRow(a, false)).join('')}</div>`);
+  if (rest.length && innerWidth <= 860) { const v = document.getElementById('view'); if (v && !document.getElementById('ov-apps')) v.insertAdjacentHTML('beforeend', '<section class="grp" id="ov-apps" hidden></section>'); }
+  if (rest.length && innerWidth <= 860) put('ov-apps', `<header><h2>Other apps</h2></header><div class="apps" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${rest.map(a => appRow(a, false)).join('')}</div>`);
 };
 
 /* ---------- apps: everything this person can open ---------- */
