@@ -1004,6 +1004,38 @@ function stRun(reports, upto) {
     t.walkins += n0(v.walkins); t.bills += stBills(v); t.sale += stSale(v); t.days++; }
   t.total = t.apparel; return t;
 }
+/* Reads a whole WhatsApp chat export and returns one report per store per day. Typed dates that are clearly wrong are corrected from the time of posting,
+   and when a store posts twice for a day the later message wins. */
+function stImportRead(text, stores) {
+  const src = String(text || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[\u202f\u00a0]/g, ' ').replace(/\r/g, '');
+  const re = /^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4}),\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap]\.?[Mm]\.?)?\]?\s*(?:-\s*)?([^:\n]{1,60}?): /gm;
+  const heads = [...src.matchAll(re)]; if (!heads.length) return { rows: [], messages: 0, found: 0 };
+  const monthFirst = heads.some(h => +h[2] > 12) && !heads.some(h => +h[1] > 12);          // 12/17/26 rather than 17/12/26
+  const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, D = s => new Date(s + 'T00:00:00Z'), add = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, gap = (a, b) => Math.round((D(a) - D(b)) / 864e5);
+  const valid = s => !!s && !isNaN(D(s)) && D(s).toISOString().slice(0, 10) === s;
+  const msgs = heads.map((h, i) => { let hr = +h[4]; if (h[7]) hr = hr % 12 + (/p/i.test(h[7]) ? 12 : 0); const y = h[3].length === 2 ? '20' + h[3] : h[3];
+    return { date: monthFirst ? iso(y, h[1], h[2]) : iso(y, h[2], h[1]), hr, t: `${monthFirst ? iso(y, h[1], h[2]) : iso(y, h[2], h[1])}T${String(hr).padStart(2, '0')}:${h[5]}:${h[6] || '00'}`, who: h[8].trim(), body: src.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : src.length).trim() }; });
+  const reps = msgs.filter(m => m.body.length > 200 && /walk|footfall|wakin/i.test(m.body) && /sale/i.test(m.body));
+  const sender = {}; reps.forEach(m => { m.s = stMatchStore(stParse(m.body).store, stores); if (m.s) { const c = sender[m.who] = sender[m.who] || {}; c[m.s.code] = (c[m.s.code] || 0) + 1; } });
+  const out = { rows: [], messages: msgs.length, found: reps.length, noStore: 0, skipped: 0, corrected: 0, moved: 0, replaced: 0 }, keep = new Map();
+  reps.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+  for (const m of reps) {
+    let code = m.s && m.s.code; if (!code && sender[m.who]) code = Object.entries(sender[m.who]).sort((a, b) => b[1] - a[1])[0][0];
+    if (!code) { out.noStore++; continue; }
+    const p = stParse(m.body, code), guess = add(m.date, m.hr < 15 ? -1 : 0); let day = valid(p.day) ? p.day : guess;
+    if (Math.abs(gap(day, guess)) > 3) { const dd = +day.slice(8), prev = add(guess.slice(0, 8) + '01', -1);
+      const c = [guess.slice(0, 8), prev.slice(0, 8)].map(x => x + String(dd).padStart(2, '0')).filter(x => valid(x) && Math.abs(gap(x, guess)) <= 3 && x <= m.date).sort((a, b) => Math.abs(gap(a, guess)) - Math.abs(gap(b, guess)));
+      day = c[0] || guess; out.corrected++; }
+    if (day > m.date) day = guess;
+    if (p.v.apparel == null || (p.v.walkins == null && p.v.bills == null)) { out.skipped++; continue; }
+    let key = code + '|' + day; const old = keep.get(key);
+    if (old) { const hours = (new Date(m.t + 'Z') - new Date(old.t + 'Z')) / 36e5, k2 = code + '|' + guess;
+      if (hours > 18 && guess !== day && !keep.has(k2)) { key = k2; day = guess; out.moved++; } else out.replaced++; }
+    keep.set(key, { code, day, v: p.v, raw: m.body.slice(0, 6000), t: m.t, who: m.who });
+  }
+  out.rows = [...keep.values()].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : a.day < b.day ? -1 : 1);
+  return out;
+}
 const stLoad = async month => { const { data, error } = await sb.rpc('store_tracking', { p_month: month }); if (error) throw error; return data; };
 
 VIEWS.stores = async el => {
@@ -1027,7 +1059,7 @@ VIEWS.stores = async el => {
   const kpi = (label, big, sub, cls) => `<div class="card stk"><span class="sm mut">${label}</span><b class="${cls || ''}">${big}</b><span class="sm mut">${sub}</span></div>`;
   const head = `<div class="row wrap" style="margin-bottom:6px"><h1 class="grow" style="margin:0">Stores</h1>
       <input type="date" id="stDay" value="${day}" max="${today()}" style="width:auto" aria-label="Report date">
-      ${D.admin ? '<button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
+      ${D.admin ? '<button class="btn" data-act="stImport">Import a chat</button><button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
     <div class="sync">The daily report from each store, with the month so far against target. Showing ${dm(day)}.</div>`;
   if (!stores.length) { el.innerHTML = head + '<div class="card"><p class="mut">You are not linked to a store yet. Ask an admin to add you to your store in Attendance.</p></div>'; return; }
   const sel = st.store && rows.find(x => x.s.id === st.store) || (stores.length === 1 ? rows[0] : null);
@@ -1241,6 +1273,23 @@ Object.assign(A, {
     const s = stMatchStore(p.store, S.st.data.stores); if (s) $('#sfStore').value = s.id;
     $('#sfRead').textContent = `Read ${n} numbers` + (p.day ? ' for ' + dm(p.day) : '') + (s ? ', ' + stName(s) : p.store ? `. Could not match the store "${p.store}", choose it above` : '') + '. Check them below, then save.' + (p.note ? ' ' + p.note : '') + (p.missed.length ? ' Not used: ' + p.missed.join('; ') : '');
     form.dispatchEvent(new Event('input')); $('#sf_apparel').dispatchEvent(new Event('input', { bubbles: true })); },
+  stImport: () => { let R = null;
+    modal('Import a WhatsApp chat', `<p class="sm mut" style="margin:0 0 4px">In WhatsApp open the group where stores post, tap the group name, then Export chat, Without media. Choose that .txt file here. Reports already in Home for the same store and date are replaced.</p>
+      <label for="imFile">Chat export (.txt)</label><input type="file" id="imFile" accept=".txt,.md,text/plain">
+      <div id="imSum" class="sm" style="margin-top:12px"></div>`, async () => { if (!R || !R.rows.length) throw new Error('Choose a chat export with store reports in it first.');
+        const btn = $('#mok'); let done = 0;
+        for (let i = 0; i < R.rows.length; i += 150) { const part = R.rows.slice(i, i + 150).map(r => ({ code: r.code, day: r.day, v: r.v, raw: r.raw }));
+          const { error } = await sb.rpc('store_reports_import', { p_rows: part }); if (error) throw new Error(`${error.message || error} (${done} of ${R.rows.length} were loaded before this)`);
+          done += part.length; $('#imSum').innerHTML = `<b>Loading… ${num(done)} of ${num(R.rows.length)}</b>`; }
+        S.st.day = R.rows.reduce((a, r) => r.day > a ? r.day : a, ''); S.st.data = null; toast(num(done) + ' reports loaded'); render(); }, { ok: 'Load reports', noFocus: true });
+    $('#imFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; $('#imSum').textContent = 'Reading…';
+      try { R = stImportRead(await f.text(), S.st.data.stores); } catch (x) { R = null; $('#imSum').innerHTML = `<span class="bad">${esc(x.message || x)}</span>`; return; }
+      if (!R.rows.length) { $('#imSum').innerHTML = `<span class="bad">No store reports found in this file${R.messages ? ' (' + num(R.messages) + ' messages read)' : '. It does not look like a WhatsApp chat export'}.</span>`; return; }
+      const days = R.rows.map(r => r.day).sort(), codes = [...new Set(R.rows.map(r => r.code))], mon = {}; R.rows.forEach(r => { const k = r.day.slice(0, 7); mon[k] = mon[k] || { n: 0, sale: 0 }; mon[k].n++; mon[k].sale += n0(r.v.apparel); });
+      $('#imSum').innerHTML = `<p style="margin:0 0 8px"><b>${num(R.rows.length)} reports from ${codes.length} ${pl(codes.length, 'store', 'stores')}</b>, ${dm(days[0])} to ${dm(days[days.length - 1])}.</p>
+        <div class="tw"><table><thead><tr><th>Month</th><th class="r">Reports</th><th class="r">Total sale</th></tr></thead><tbody>${Object.keys(mon).sort().map(k => `<tr><td>${new Date(k + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td class="r">${num(mon[k].n)}</td><td class="r">${inrShort(mon[k].sale)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="mut" style="margin:8px 0 0">${[R.corrected && num(R.corrected) + ' mistyped dates corrected from the posting time', (R.replaced + R.moved) && num(R.replaced + R.moved) + ' repeat posts settled', R.skipped && num(R.skipped) + pl(R.skipped, ' message', ' messages') + ' skipped for having no sale or no walk-ins', R.noStore && num(R.noStore) + ' skipped because the store could not be recognised'].filter(Boolean).join('; ') || 'Every report read cleanly'}.</p>`; });
+  },
   stTargets: () => { const D = S.st.data, month = D.month, T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v])), first = S.st.store || '';
     modal('Targets for ' + new Date(month + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }), `<label>Store</label><select name="store" id="tgStore" required>${opts(D.stores.map(s => ({ id: s.id, name: stName(s) })), first, 'Choose a store')}</select>
       ${ST_TARGETS.map(([k, l]) => `<label for="tg_${k}">${l}</label><input id="tg_${k}" name="${k}" type="number" min="0" step="any" placeholder="No target">`).join('')}
