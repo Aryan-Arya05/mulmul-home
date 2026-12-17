@@ -985,7 +985,8 @@ function stParse(text, storeCode) {
     if (/^(sep|oct|nov|dec|jan|feb|mar|apr|may|jun|jul|aug)$/.test(L)) continue;
     if (L.startsWith('store')) { out.store = l.replace(/^store\s*(name)?\s*[:\-–=.]*\s*/, '').replace(/total\s+sale.*$/, '').replace(/\s+/g, ' ').trim();
       const ts = /total\s+sale[^\d]*([\d,]+)/.exec(l); if (ts) v.apparel = Number(ts[1].replace(/,/g, '')); continue; }
-    const n = rest ? numOf(rest) : null, tm = rest ? /\/\s*([\d,]*\d)/.exec(rest) : null, tgt = tm && !(n == null && rest.trim().startsWith('/')) ? Number(tm[1].replace(/,/g, '')) : null;
+    const blank = fd >= 0 && l.slice(0, fd).includes('/');                                    // "Total sale - /163000": nothing typed before the slash, so the number is the target, not the value
+    const n = rest && !blank ? numOf(rest) : null, tm = rest ? /\/\s*([\d,]*\d)/.exec(rest) : null, tgt = blank ? numOf(rest) : tm ? Number(tm[1].replace(/,/g, '')) : null;
     const put = (k, add) => { if (n == null) { pend = k; return; } v[k] = add ? (v[k] || 0) + n : n; };
     const mtd = /mtd|\bmt d\b/.test(L);
     if (n != null && !mtd && !L.includes('target')) {
