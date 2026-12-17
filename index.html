@@ -61,6 +61,30 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}tr.click.on td
 textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 11px;resize:vertical}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13.5px;margin:10px 0 14px}
 .strange{margin:0 0 2px}
+/* phone: wide tables as cards, a shorter tab bar, full-width controls */
+.moresheet{position:absolute;right:8px;bottom:calc(100% + 8px);min-width:200px;background:var(--mm-solid,var(--card));border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 44px rgba(20,24,50,.22);display:flex;flex-direction:column}
+.moresheet[hidden]{display:none}
+html[data-app] .tabbar{background:var(--mm-solid,var(--card));-webkit-backdrop-filter:none;backdrop-filter:none}
+.tabbar .moresheet button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px 14px;border-radius:10px;color:var(--ink)}
+.tabbar .moresheet button.on{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:640px){
+  .tw.twstack{overflow:visible;border:0;background:none!important;border-radius:0;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+  html[data-app] .tcard{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important}
+  table.stack,table.stack tbody{display:block;width:100%}table.stack thead{display:none}
+  table.stack tr{display:block;background:var(--mm-solid,var(--card));border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+  table.stack tr.click.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  table.stack td{display:block;border:0;padding:5px 0;text-align:right;white-space:normal;background:none!important;overflow:hidden;min-height:0}
+  table.stack td[data-l]:not([data-l=""])::before{content:attr(data-l);float:left;color:var(--mute);font-size:13px;font-weight:500;margin-right:12px;text-align:left}
+  table.stack td:first-child{text-align:left;font-size:16px;padding:2px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+  table.stack td:empty{display:none}table.stack td.empty{text-align:center;border:0}
+  table.stack td .bar{clear:both;margin-top:8px}table.stack td select{width:auto;max-width:60%}table.stack td .chk{display:inline-flex;margin-left:10px}
+  table.sttab.stack tr{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}table.sttab.stack td:first-child,table.sttab.stack td:nth-child(8){grid-column:1/-1}
+  .sthead h1{flex-basis:100%}.sthead .btn{flex:1;justify-content:center;text-align:center;padding-left:8px;padding-right:8px}
+  .strange:has(#stFrom) select{flex:1 1 100%}
+  .strange>*{flex:1;min-width:0}.strange>span{flex:none}.strange input[type=date]{width:auto!important}
+  .stk b{font-size:24px}
+  .modal{padding:16px;max-height:94vh}.ov{padding:8px;align-items:flex-end}
+}
 @media (max-width:900px){.stks{grid-template-columns:1fr 1fr}}
 .empty{padding:20px 10px;text-align:center;color:var(--mute)}
 
@@ -554,6 +578,7 @@ const ICO = {
   theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
   out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
   ext: '<path d="M10 6H6v12h12v-4M14 5h5v5M19 5l-8 8"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   threads: '<path d="M5 5h14v10h-9l-5 4z"/>',
   'ads-control': '<path d="M4 10v4h3l6 4V6l-6 4H4zM16.5 9a4 4 0 0 1 0 6"/>',
   sales: '<path d="M4 20h16M7 16v-5M12 16V6M17 16V9"/>',
@@ -590,7 +615,8 @@ function renderShell() {
   $('#app').innerHTML = `<nav class="side" aria-label="Main menu">${sideHTML()}</nav>
     <div class="main"><div class="mtop"><b><span class="knot"></span>Mulmul</b><button class="icb" data-act="refresh" title="Refresh" aria-label="Refresh">${ico('refresh')}</button><button class="icb" data-act="theme" title="Theme: ${themeName()}" aria-label="Theme: ${themeName()}">${ico('theme')}</button><button class="icb" data-act="signOut" title="Sign out" aria-label="Sign out">${ico('out')}</button></div>
       <div class="view" id="view"></div></div>
-    <nav class="tabbar" aria-label="Main menu">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
+    <nav class="tabbar" aria-label="Main menu">${(nav.length > 5 ? nav.slice(0, 4) : nav).map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}${l}</button>`).join('')}${nav.length > 5 ? `<button class="${nav.slice(4).some(([k]) => k === S.view) ? 'on' : ''}" data-act="more" aria-haspopup="true" aria-expanded="false">${ico('more')}More</button>
+      <div class="moresheet" id="more" hidden>${nav.slice(4).map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}</div>` : ''}</nav>`;
 }
 const VIEWS = {};
 function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations' && v !== 'activity') || admin) && (v !== 'stores' || admin || S.stStores) ? v : 'overview'; renderShell(); render(); }
@@ -608,7 +634,11 @@ const WIN = { 'Sign in': 'Let’s go', 'Add person': 'Grow the team', 'New team'
 const PLANE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>';
 const ctaHTML = label => `<span class="lb"><span>${esc(label)}</span><span aria-hidden="true">${esc(WIN[label.replace(/^\+\s*/, '')] || 'Make it happen')}</span></span><span class="pl">${PLANE}</span>`;
 function dressButtons() { document.querySelectorAll('.btn.pri').forEach(b => { if (b.querySelector('.lb')) return; const t = b.textContent.trim(); if (!t) return; b.classList.add('cta'); b.innerHTML = ctaHTML(t); }); }
-new MutationObserver(dressButtons).observe(document.body, { childList: true, subtree: true }); dressButtons();
+/* On a phone a wide table cannot be read sideways, so any table with five or more columns becomes a stack of cards, one per row, each cell labelled with its column heading. */
+function stackTables() { document.querySelectorAll('#view table, .modal table').forEach(t => { const th = [...t.querySelectorAll('thead th')]; if (th.length < 5 || t.classList.contains('keep')) return;
+  if (!t.classList.contains('stack')) { t.classList.add('stack'); const w = t.closest('.tw'); if (w) w.classList.add('twstack'); }
+  t.querySelectorAll('tbody tr').forEach(r => { [...r.children].forEach((c, i) => { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', i && th[i] ? th[i].textContent.trim() : ''); }); }); }); }
+new MutationObserver(() => { dressButtons(); stackTables(); }).observe(document.body, { childList: true, subtree: true }); dressButtons();
 const tbl = (rows, cols) => `<div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] || ''}">${esc(r[c[0]])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="empty">No data yet</td></tr>`}</tbody></table></div>`;
 const mini = (n, l, cls = '') => `<div class="mini"><b class="${cls}">${esc(n)}</b><span>${esc(l)}</span></div>`;
 async function salesRpc(name, args) {
@@ -1068,7 +1098,7 @@ VIEWS.stores = async el => {
   const soFar = dom === dim ? mName : mName + ' so far';
   const PRE = [['day', 'One day'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['tm', 'This month'], ['lm', 'Last month'], ['custom', 'Custom range']];
   const cur = st.preset || 'day';
-  const head = `<div class="row wrap" style="margin-bottom:6px"><h1 class="grow" style="margin:0">Stores</h1>
+  const head = `<div class="row wrap sthead" style="margin-bottom:6px"><h1 class="grow" style="margin:0">Stores</h1>
       ${D.admin ? '<button class="btn" data-act="stImport">Import a chat</button><button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
     <div class="row wrap strange"><select id="stPre" aria-label="Period" style="width:auto">${opts(PRE.map(([id, name]) => ({ id, name })), cur)}</select>
       ${cur === 'day' ? `<input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="Date">` : `<input type="date" id="stFrom" value="${from}" max="${today()}" style="width:auto" aria-label="From date"><span class="mut sm">to</span><input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="To date">`}</div>
@@ -1116,7 +1146,7 @@ VIEWS.stores = async el => {
       ${kpi(soFar, inrShort(mtd), tgtAll ? `${pc(mtd, tgtAll)}% of ${inrShort(tgtAll)} · ${pt.toLowerCase()} for day ${dom} of ${dim}` : 'No targets set yet', pa)}
       ${kpi('Conversion ' + on, walk ? pc(bills, walk) + '%' : '–', `${num(bills)} bills from ${num(walk)} walk-ins`)}</div>
     ${miss.length && inRows.length ? `<p class="sm mut" style="margin:14px 0 0"><b>No report ${one ? 'yet' : 'in these days'}:</b> ${miss.map(x => esc(stName(x.s))).join(', ')}.</p>` : ''}
-    <div class="card" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day.</p>' : '')
+    <div class="card tcard" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day.</p>' : '')
     + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the total sale over those bills. Jewellery, bags and footwear are part of the total sale. Pace compares ${mName} so far with the share of the target due by day ${dom}.${one ? '' : ' For a range, the target is each day\'s share of its month target, added up.'}</p>`;
   wire();
 };
@@ -1226,6 +1256,7 @@ function teamMembersModal(id) {
 /* ---------- actions ---------- */
 const A = {
   go: el => { location.hash = '#' + el.dataset.v; },
+  more: el => { const m = $('#more'); m.hidden = !m.hidden; el.setAttribute('aria-expanded', String(!m.hidden)); },
   refresh: async () => { toast('Refreshing…'); S.sec = {}; await loadBase(); renderShell(); render(); loadNums().catch(() => {}); },
   theme: () => nextTheme(),
   signOut: async () => { await sb.auth.signOut(); location.reload(); },
@@ -1306,7 +1337,7 @@ Object.assign(A, {
       if (!R.rows.length) { $('#imSum').innerHTML = `<span class="bad">No store reports found in this file${R.messages ? ' (' + num(R.messages) + ' messages read)' : '. It does not look like a WhatsApp chat export'}.</span>`; return; }
       const days = R.rows.map(r => r.day).sort(), codes = [...new Set(R.rows.map(r => r.code))], mon = {}; R.rows.forEach(r => { const k = r.day.slice(0, 7); mon[k] = mon[k] || { n: 0, sale: 0 }; mon[k].n++; mon[k].sale += n0(r.v.apparel); });
       $('#imSum').innerHTML = `<p style="margin:0 0 8px"><b>${num(R.rows.length)} reports from ${codes.length} ${pl(codes.length, 'store', 'stores')}</b>, ${dm(days[0])} to ${dm(days[days.length - 1])}.</p>
-        <div class="tw"><table><thead><tr><th>Month</th><th class="r">Reports</th><th class="r">Total sale</th></tr></thead><tbody>${Object.keys(mon).sort().map(k => `<tr><td>${new Date(k + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td class="r">${num(mon[k].n)}</td><td class="r">${inrShort(mon[k].sale)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="tw"><table class="keep"><thead><tr><th>Month</th><th class="r">Reports</th><th class="r">Total sale</th></tr></thead><tbody>${Object.keys(mon).sort().map(k => `<tr><td>${new Date(k + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td class="r">${num(mon[k].n)}</td><td class="r">${inrShort(mon[k].sale)}</td></tr>`).join('')}</tbody></table></div>
         <p class="mut" style="margin:8px 0 0">${[R.corrected && num(R.corrected) + ' mistyped dates corrected from the posting time', (R.replaced + R.moved) && num(R.replaced + R.moved) + ' repeat posts settled', R.skipped && num(R.skipped) + pl(R.skipped, ' message', ' messages') + ' skipped for having no sale or no walk-ins', R.noStore && num(R.noStore) + ' skipped because the store could not be recognised'].filter(Boolean).join('; ') || 'Every report read cleanly'}.</p>`; });
   },
   stTargets: () => { const D = S.st.data, month = D.month, T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v])), first = S.st.store || '';
@@ -1318,7 +1349,7 @@ Object.assign(A, {
     const put = () => { const v = T[$('#tgStore').value] || {}; ST_TARGETS.forEach(([k]) => $('#tg_' + k).value = v[k] != null ? v[k] : ''); }; $('#tgStore').addEventListener('change', put); put(); },
 });
 
-document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) A[el.dataset.act](el); });
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); const m = $('#more'); if (m && !m.hidden && !(el && el.dataset.act === 'more')) m.hidden = true; if (el && A[el.dataset.act]) A[el.dataset.act](el); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && C[el.dataset.chg]) C[el.dataset.chg](el); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.tab[data-act],tr[data-act]')) e.target.click(); if (e.key === 'Escape') closeModal(); });
 
