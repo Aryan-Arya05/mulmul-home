@@ -919,62 +919,90 @@ VIEWS.admin = async el => {
 /* ---------- stores: each store's daily report (the message they used to post on WhatsApp), tracked against monthly targets ---------- */
 /* What a report holds. k = field name, l = label, kind: m = rupees, n = a count. re = how the line is recognised in a pasted WhatsApp message. */
 const ST_GROUPS = [
-  ['Sale by category', [['apparel', 'Apparel', 'm'], ['jewellery', 'Jewellery', 'm'], ['bags', 'Bags', 'm'], ['footwear', 'Footwear', 'm']]],
+  ['Sale', [['apparel', 'Total sale', 'm'], ['jewellery', 'of which jewellery', 'm'], ['bags', 'of which bags', 'm'], ['footwear', 'of which footwear', 'm']]],
   ['Invoice and order', [['invoice', 'Invoice sale', 'm'], ['order', 'Order sale', 'm']]],
   ['How it was paid', [['cash', 'Cash', 'm'], ['card', 'Card', 'm'], ['upi', 'PhonePe / UPI', 'm'], ['link', 'Payment link', 'm'], ['bank', 'Bank transfer', 'm'], ['voucher', 'Gift voucher', 'm'], ['loyalty_pay', 'Loyalty card (paid with)', 'm'], ['credit_note', 'Credit note', 'm']]],
-  ['Footfall and bills', [['walkins', 'Walk-ins', 'n'], ['bills', 'Sale bills', 'n'], ['order_bills', 'Order bills', 'n'], ['exchange_bills', 'Exchange bills', 'n'], ['qty', 'Total quantity', 'n'], ['reviews', 'Reviews today', 'n'], ['loyalty_cards', 'Loyalty cards given', 'n']]],
+  ['Footfall and bills', [['walkins', 'Walk-ins', 'n'], ['bills', 'Sale bills, without order bills', 'n'], ['order_bills', 'Order bills', 'n'], ['exchange_bills', 'Exchange bills', 'n'], ['qty', 'Total quantity', 'n'], ['reviews', 'Reviews today', 'n'], ['loyalty_cards', 'Loyalty cards given', 'n']]],
 ];
 const ST_FIELDS = ST_GROUPS.flatMap(g => g[1]);
-const ST_CATS = [['apparel', 'Apparel'], ['jewellery', 'Jewellery'], ['bags', 'Bags'], ['footwear', 'Footwear']];
-const ST_TARGETS = [['apparel', 'Apparel sale for the month (₹)'], ['jewellery', 'Jewellery sale for the month (₹)'], ['bags', 'Bags sale for the month (₹)'], ['footwear', 'Footwear sale for the month (₹)'], ['aov', 'Average order value (₹)'], ['conversion', 'Conversion (%)'], ['reviews', 'Reviews for the month']];
+const ST_CATS = [['apparel', 'Total sale'], ['jewellery', 'Jewellery'], ['bags', 'Bags'], ['footwear', 'Footwear']];   // the first line is the store's headline sale and already includes the other three
+const ST_TARGETS = [['apparel', 'Total sale for the month (₹)'], ['jewellery', 'Jewellery sale for the month (₹)'], ['bags', 'Bags sale for the month (₹)'], ['footwear', 'Footwear sale for the month (₹)'], ['aov', 'Average order value (₹)'], ['conversion', 'Conversion (%)'], ['reviews', 'Reviews for the month']];
 const ST_MTD = ['apparel', 'jewellery', 'bags', 'footwear', 'invoice', 'order', 'reviews'];           // running totals a store may state itself
 const ST_SHORT = { BBN: 'Bangalore JP', BSA: 'Bangalore Standalone', CDG: 'Chandigarh Elante', JWD: 'Jio World', SPN: 'Kala Ghoda', NDM: 'Mall of India', MSM: 'DLF Saket', MPM: 'DLF Promenade', MSP: 'DLF Summit Plaza', MMM: 'Lower Parel' };
 const stName = s => ST_SHORT[s.code] || ((/\(([^)]+)\)/.exec(s.name) || [, s.name])[1].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
 const n0 = x => Number(x) || 0;
-const stSale = v => ST_CATS.reduce((t, c) => t + n0(v[c[0]]), 0);
+const stSale = v => n0(v.apparel);
 const stBills = v => n0(v.bills) + n0(v.order_bills);
 const stPaid = v => ['cash', 'card', 'upi', 'link', 'bank', 'voucher', 'loyalty_pay', 'credit_note'].reduce((t, k) => t + n0(v[k]), 0);
 const monthOf = d => d.slice(0, 7) + '-01', daysIn = d => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate();
 const pc = (a, b) => b ? Math.round(100 * a / b) : null;
 
-/* Reads a pasted WhatsApp report. Returns the numbers it found, the date and the store name as written. */
-function stParse(text) {
-  const v = {}, out = { v, day: null, store: '', missed: [] };
-  const val = s => { const m = /-?\s*([\d,]+(?:\.\d+)?)/.exec(s.replace(/^[\s:\-–.]+/, '')); return m ? Number(m[1].replace(/,/g, '')) : null; };
-  let loyal = 0;
-  for (const raw of String(text || '').split(/\r?\n/)) {
-    const line = raw.trim(), l = line.toLowerCase(); if (!line) continue;
-    const after = line.replace(/^[^:\-–]*[:\-–]/, '');                                    // what follows the label
-    if (/^date/.test(l)) { const m = /(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{2,4})/.exec(line); if (m) out.day = `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; continue; }
-    if (/^store/.test(l)) { out.store = after.trim(); continue; }
-    const set = k => { const n = val(after); if (n != null) v[k] = n; };
-    const mtd = /\bmtd\b/.test(l);
-    if (/conversion/.test(l) || /(avg|avoid|average).*order value/.test(l)) continue;      // worked out here from walk-ins, bills and sale
-    if (mtd) { const k = /bag/.test(l) ? 'bags' : /foot/.test(l) ? 'footwear' : /jewel/.test(l) ? 'jewellery' : /order/.test(l) ? 'order' : /invoice/.test(l) ? 'invoice' : /apparel/.test(l) ? 'apparel' : /review/.test(l) ? 'reviews' : null; if (k) set('mtd_' + k); else out.missed.push(line); continue; }
-    if (/order bill/.test(l)) set('order_bills'); else if (/exchange/.test(l)) set('exchange_bills');
-    else if (/sale bill|total bill/.test(l)) set('bills'); else if (/qty|quantity/.test(l)) set('qty'); else if (/walk/.test(l)) set('walkins');
-    else if (/review/.test(l)) set('reviews');
-    else if (/loyal/.test(l)) { set(loyal++ ? 'loyalty_cards' : 'loyalty_pay'); }
-    else if (/apparel/.test(l)) set('apparel'); else if (/jewel/.test(l)) set('jewellery'); else if (/bag/.test(l)) set('bags'); else if (/foot/.test(l)) set('footwear');
-    else if (/invoice/.test(l)) set('invoice'); else if (/order sale/.test(l)) set('order');
-    else if (/cash/.test(l)) set('cash'); else if (/card/.test(l)) set('card'); else if (/phone|upi|gpay|paytm/.test(l)) set('upi'); else if (/link/.test(l)) set('link');
-    else if (/bank/.test(l)) { const n = val(after); if (n != null) v.bank = Math.max(n0(v.bank), n); }
-    else if (/voucher/.test(l)) set('voucher'); else if (/credit/.test(l)) set('credit_note');
-    else if (/\d/.test(after)) out.missed.push(line);
+/* Reads a pasted WhatsApp report. Stores write these in many slightly different ways, so each line is matched on the words in its label.
+   Returns the numbers found, the date and the store name as written, and any monthly targets the message states. */
+const ST_BILLS_INCL = new Set(['GGK', 'GGN', 'HHD', 'JWD', 'KKL', 'KMP', 'LDH', 'LKN', 'MKM', 'MOH', 'MPM', 'NDM', 'RPR', 'SPN']);   // stores whose "total sale bills" already counts order bills
+function stParse(text, storeCode) {
+  const v = {}, tg = {}, out = { v, tg, day: null, store: '', missed: [], note: '' };
+  const numOf = s => { const m = /(\d[\d,]*(?:\.\d+)*)/.exec(s || ''); if (!m) return null; let t = m[1].replace(/,/g, ''); const dec = t.split('.'); if (dec.length > 2 || (dec[1] || '').length > 2) t = t.replace(/\./g, ''); return Number(t); };   // 9.25665 is how some stores write 9,25,665
+  let pend = null, invBills = false, rAov = null, rConv = null;
+  for (let line of String(text || '').replace(/[’‘]/g, "'").split(/\r?\n/)) {
+    line = line.replace(/[*_~]/g, '').trim().replace(/^\[forwarded\]\s*/i, ''); if (!line) continue;
+    const l = line.toLowerCase(), fd = l.search(/\d/);
+    const L = (fd < 0 ? l : l.slice(0, fd)).replace(/[\s:\-–=./%]+$/, '').trim().replace(/\s+/g, ' '), rest = fd < 0 ? '' : line.slice(fd);
+    if (!L) { if (pend && rest && numOf(rest) != null) v[pend] = numOf(rest); pend = null; continue; }
+    pend = null;
+    if (L.startsWith('date')) { const d = /(\d{1,2})[-\/.\s]+(\d{1,2})[-\/.\s]+(\d{2,4})/.exec(line); if (d) out.day = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`; continue; }
+    if (/^(sep|oct|nov|dec|jan|feb|mar|apr|may|jun|jul|aug)$/.test(L)) continue;
+    if (L.startsWith('store')) { out.store = l.replace(/^store\s*(name)?\s*[:\-–=.]*\s*/, '').replace(/total\s+sale.*$/, '').replace(/\s+/g, ' ').trim();
+      const ts = /total\s+sale[^\d]*([\d,]+)/.exec(l); if (ts) v.apparel = Number(ts[1].replace(/,/g, '')); continue; }
+    const n = rest ? numOf(rest) : null, tm = rest ? /\/\s*([\d,]*\d)/.exec(rest) : null, tgt = tm && !(n == null && rest.trim().startsWith('/')) ? Number(tm[1].replace(/,/g, '')) : null;
+    const put = (k, add) => { if (n == null) { pend = k; return; } v[k] = add ? (v[k] || 0) + n : n; };
+    const mtd = /mtd|\bmt d\b/.test(L);
+    if (n != null && !mtd && !L.includes('target')) {
+      if (/aov|avg|average|avoid|order val/.test(L)) { if (rAov == null) rAov = n; if (tgt && tg.aov == null) tg.aov = tgt; }
+      else if (/conver|conv ratio/.test(L)) { if (rConv == null) rConv = n; if (tgt && tgt <= 100 && tg.conversion == null) tg.conversion = tgt; }
+    }
+    if (/conver|conv ratio|aov|avg|average|avoid|order val|target|camera|unful|unfuf|alteration|stitch|refund|calls|whatsapp|gift box|gift allot|dhoop|scarf|bracelet|matt|pieces|pdkf|bow|sunglass|namaste|customer|card nu/.test(L)) continue;
+    if (L.includes('loyal')) { if (mtd || L.includes('footwear') || n == null) continue; if (n >= 1000) v.loyalty_pay = n; else v.loyalty_cards = Math.max(v.loyalty_cards || 0, n); continue; }   // a small number is cards given, a large one is rupees paid with the card
+    if (L.includes('review')) { const m = mtd || L.startsWith('total'); if (m && tgt) tg.reviews = tgt; put(m ? 'mtd_reviews' : 'reviews'); continue; }
+    if (/walk|wakin|footfall|\bff\b/.test(L)) { if (!mtd) put('walkins'); continue; }
+    if (/qty|quantity/.test(L)) { if (!mtd) put('qty'); continue; }
+    if (L.includes('exchange')) { put('exchange_bills'); continue; }
+    if (/order bill/.test(L)) { put('order_bills'); continue; }
+    if (L.includes('bill')) { if (!mtd && n != null) { if (L.includes('invoice')) { v.bills = n; invBills = true; } else if (!invBills) v.bills = n; } continue; }
+    if (mtd) { const k = L.includes('bag') ? 'bags' : /heel|foot/.test(L) ? 'footwear' : /jewel/.test(L) ? 'jewellery' : L.includes('order') ? 'order' : /invoice|inoice/.test(L) ? 'invoice' : /appa|appe|total sale mtd|^total mtd$|^mtd$/.test(L) ? 'apparel' : null;
+      if (k) { put('mtd_' + k); if (tgt && ['apparel', 'bags', 'footwear', 'jewellery'].includes(k)) tg[k] = tgt; } else out.missed.push(line); continue; }
+    if (L.includes('bag')) put('bags'); else if (/heel|foot/.test(L)) put('footwear'); else if (/jewel/.test(L)) put('jewellery'); else if (/feedback|qr scan/.test(L)) {}
+    else if (L.includes('invoice')) put('invoice'); else if (L.includes('order')) put(L.startsWith('total order') ? 'mtd_order' : 'order');
+    else if (/total sale|today.s sale|total app/.test(L)) put('apparel');
+    else if (/advance cash|^cod$|cash/.test(L)) put('cash', true); else if (L.includes('advance')) {}
+    else if (/gift|voucher/.test(L)) put('voucher', true); else if (L.includes('credit')) { if (n != null && n >= 100) v.credit_note = n; }
+    else if (/link|razor|pay u|district/.test(L)) put('link', true); else if (/upi|phone|g ?pay|google/.test(L)) put('upi', true);
+    else if (L.includes('card')) put('card', true); else if (/bank|cheque|neft/.test(L)) put('bank', true);
+    else if (n != null) out.missed.push(line);
   }
+  // Some stores count order bills inside "total sale bills". The message's own average order and conversion show which; order bills are then taken out so they are not counted twice.
+  const H = v.apparel || 0, b = v.bills || 0, o = v.order_bills || 0, w = v.walkins || 0;
+  if (b && o && !invBills) { let inc = 0, exc = 0;
+    if (rAov && H) { inc += Math.abs(H / b - rAov) <= Math.max(3, rAov * .01); exc += Math.abs(H / (b + o) - rAov) <= Math.max(3, rAov * .01); }
+    if (rConv && w) { inc += Math.abs(100 * b / w - rConv) <= 1.5; exc += Math.abs(100 * (b + o) / w - rConv) <= 1.5; }
+    const incl = inc > exc || (inc === exc && storeCode && ST_BILLS_INCL.has(storeCode));
+    if (incl && b >= o) { v.bills = b - o; out.note = `The message counts the ${o} order ${o === 1 ? 'bill' : 'bills'} inside its ${b} sale bills, so sale bills is set to ${b - o}.`; } }
   return out;
 }
-const stMatchStore = (name, stores) => { const q = String(name || '').toLowerCase().replace(/store|mulmul|[^a-z ]/g, ' ').trim(); if (!q) return null;
-  const words = q.split(/\s+/).filter(w => w.length > 2);
-  return stores.find(s => words.some(w => stName(s).toLowerCase().includes(w) || s.name.toLowerCase().includes(w) || s.code.toLowerCase() === w)) || null; };
+/* How stores name themselves in their messages, matched to the store code. */
+const ST_KEYS = [['jayanagar', 'BBN'], ['jp nagar', 'BBN'], ['lavelle', 'BSA'], ['bangalore', 'BSA'], ['banglore', 'BSA'], ['lucknow', 'LKN'], ['mall of india', 'NDM'], ['noida', 'NDM'], ['juhu', 'JUH'], ['chennai', 'CHN'], ['hyderabad', 'HHD'], ['kala ghoda', 'SPN'], ['kalaghoda', 'SPN'], ['jaipur', 'JAI'], ['promenade', 'MPM'], ['raipur', 'RPR'], ['chattapur', 'MCS'], ['chhatarpur', 'MCS'], ['chattarpur', 'MCS'], ['lower parel', 'MMM'], ['ahmedabad', 'AHM'], ['chandigarh', 'CDG'], ['elante', 'CDG'], ['jio', 'JWD'], ['greater kailash', 'GGK'], ['gk', 'GGK'], ['mohali', 'MOH'], ['south ex', 'STX'], ['khan market', 'MKM'], ['kemps', 'KMP'], ['gurgaon', 'GGN'], ['summit', 'MSP'], ['kolkata', 'KKL'], ['ballard', 'BEM'], ['ludhiana', 'LDH'], ['saket', 'MSM']];
+const stMatchStore = (name, stores) => { const q = ' ' + String(name || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() + ' '; if (!q.trim()) return null;
+  const k = ST_KEYS.find(([w]) => q.includes(' ' + w + ' ') || (w.length > 3 && q.includes(w))); return k ? stores.find(s => s.code === k[1]) || null : stores.find(s => q.includes(' ' + s.code.toLowerCase() + ' ')) || null; };
 
-/* Month-to-date for one store up to a day. A total the store stated itself wins for that day; otherwise the day is added to the running total. */
+/* Month-to-date for one store up to a day: each day is added to the running total. A total the store stated itself replaces it when days are missing here. */
 function stRun(reports, upto) {
-  const t = { walkins: 0, bills: 0, sale: 0, days: 0 }; ST_MTD.forEach(k => t[k] = 0);
+  const t = { walkins: 0, bills: 0, sale: 0, days: 0 }; ST_MTD.forEach(k => t[k] = 0); let last = 0;
   for (const r of reports) { if (r.day > upto) break; const v = r.v;
-    ST_MTD.forEach(k => { t[k] = v['mtd_' + k] != null ? n0(v['mtd_' + k]) : t[k] + n0(v[k]); });
+    const gap = +r.day.slice(8) - 1 - last; last = +r.day.slice(8);                        // days with no report since the previous one
+    ST_MTD.forEach(k => { const add = k === 'apparel' ? stSale(v) : n0(v[k]), comp = t[k] + add, st = v['mtd_' + k], room = gap * Math.max(4 * comp / Math.max(1, t.days + 1), 2 * add, k === 'reviews' ? 5 : 50000);
+      t[k] = st != null && st >= comp * .98 - 1 && st <= comp * 1.02 + 1 + room ? n0(st) : comp; });         // a stated total is used only when it fits the days reported; this ignores typing slips
     t.walkins += n0(v.walkins); t.bills += stBills(v); t.sale += stSale(v); t.days++; }
-  t.total = ST_CATS.reduce((a, c) => a + t[c[0]], 0); return t;
+  t.total = t.apparel; return t;
 }
 const stLoad = async month => { const { data, error } = await sb.rpc('store_tracking', { p_month: month }); if (error) throw error; return data; };
 
@@ -987,7 +1015,7 @@ VIEWS.stores = async el => {
   const by = {}; D.reports.forEach(r => (by[r.store_id] = by[r.store_id] || []).push(r));
   const T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v]));
   const rows = stores.map(s => { const rs = by[s.id] || [], r = rs.find(x => x.day === day), v = r ? r.v : null, run = stRun(rs, day), tg = T[s.id] || {};
-    const tgt = ST_CATS.reduce((a, c) => a + n0(tg[c[0]]), 0), sale = v ? stSale(v) : null, bills = v ? stBills(v) : null;
+    const tgt = n0(tg.apparel), sale = v ? stSale(v) : null, bills = v ? stBills(v) : null;
     const expect = tgt * dom / dim, pace = tgt ? run.total / expect : null;
     return { s, r, v, run, tg, tgt, sale, bills, dayTgt: tgt / dim, conv: v && n0(v.walkins) ? pc(bills, v.walkins) : null, aov: v && bills ? sale / bills : null, pace, mtdPc: pc(run.total, tgt) }; });
   const inRows = rows.filter(x => x.r), miss = rows.filter(x => !x.r);
@@ -1038,7 +1066,7 @@ VIEWS.stores = async el => {
       ${kpi('Conversion on ' + dm(day), walk ? pc(bills, walk) + '%' : '–', `${num(bills)} bills from ${num(walk)} walk-ins`)}</div>
     ${miss.length && inRows.length ? `<p class="sm mut" style="margin:14px 0 0"><b>No report yet:</b> ${miss.map(x => esc(stName(x.s))).join(', ')}.</p>` : ''}
     <div class="card" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day of the month.</p>' : '')
-    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the day's sale over those bills. Pace compares the month so far with the share of the target due by day ${dom}.</p>`;
+    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the day's total sale over those bills. Jewellery, bags and footwear are part of the total sale. Pace compares the month so far with the share of the target due by day ${dom}.</p>`;
   $('#stDay').addEventListener('change', e => { if (e.target.value) { st.day = e.target.value; render(); } });
 };
 
@@ -1057,7 +1085,7 @@ function stForm(storeId, day) {
       const v = {}; ST_FIELDS.forEach(([k]) => { const x = f.get(k); if (x !== '' && x != null) v[k] = Number(x); });
       Object.entries(form._mtd || {}).forEach(([k, n]) => v[k] = n);
       if (!f.get('store')) throw new Error('Choose a store');
-      if (v.walkins == null || v.bills == null || !ST_CATS.some(c => v[c[0]] != null)) throw new Error('Enter at least the sale, the walk-ins and the sale bills. Type 0 where there was none.');
+      if (v.walkins == null || v.bills == null || v.apparel == null) throw new Error('Enter at least the total sale, the walk-ins and the sale bills. Type 0 where there was none.');
       const raw = form._raw || null;
       const { error } = await sb.rpc('store_report_save', { p_store: f.get('store'), p_day: f.get('day'), p_v: v, p_raw: raw, p_source: raw ? 'paste' : 'form' });
       if (error) throw error;
@@ -1205,13 +1233,13 @@ Object.assign(A, {
   stPick: el => { S.st.store = S.st.store === el.dataset.id ? null : el.dataset.id; render(); if (S.st.store) setTimeout(() => $('#stDetail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50); },
   stDay: el => { S.st.day = el.dataset.day; render(); },
   stAdd: el => stForm(el.dataset.id, el.dataset.day),
-  stRead: () => { const form = $('#ov form'), text = $('#sfPaste').value, p = stParse(text), n = Object.keys(p.v).filter(k => !k.startsWith('mtd_')).length;
+  stRead: () => { const form = $('#ov form'), text = $('#sfPaste').value, s0 = stMatchStore(stParse(text).store, S.st.data.stores) || S.st.data.stores.find(x => x.id === $('#sfStore').value), p = stParse(text, s0 && s0.code), n = Object.keys(p.v).filter(k => !k.startsWith('mtd_')).length;
     if (!n) { $('#sfRead').textContent = 'No numbers found in that message.'; return; }
     ST_FIELDS.forEach(([k]) => { $('#sf_' + k).value = p.v[k] != null ? p.v[k] : ''; });
     form._raw = text; form._mtd = Object.fromEntries(Object.entries(p.v).filter(([k]) => k.startsWith('mtd_')));
     if (p.day && p.day <= today()) $('#sfDay').value = p.day;
     const s = stMatchStore(p.store, S.st.data.stores); if (s) $('#sfStore').value = s.id;
-    $('#sfRead').textContent = `Read ${n} numbers` + (p.day ? ' for ' + dm(p.day) : '') + (s ? ', ' + stName(s) : p.store ? `. Could not match the store "${p.store}", choose it above` : '') + '. Check them below, then save.' + (p.missed.length ? ' Not used: ' + p.missed.join('; ') : '');
+    $('#sfRead').textContent = `Read ${n} numbers` + (p.day ? ' for ' + dm(p.day) : '') + (s ? ', ' + stName(s) : p.store ? `. Could not match the store "${p.store}", choose it above` : '') + '. Check them below, then save.' + (p.note ? ' ' + p.note : '') + (p.missed.length ? ' Not used: ' + p.missed.join('; ') : '');
     form.dispatchEvent(new Event('input')); $('#sf_apparel').dispatchEvent(new Event('input', { bubbles: true })); },
   stTargets: () => { const D = S.st.data, month = D.month, T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v])), first = S.st.store || '';
     modal('Targets for ' + new Date(month + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }), `<label>Store</label><select name="store" id="tgStore" required>${opts(D.stores.map(s => ({ id: s.id, name: stName(s) })), first, 'Choose a store')}</select>
