@@ -970,7 +970,7 @@ const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x
 
 /* Reads a pasted WhatsApp report. Stores write these in many slightly different ways, so each line is matched on the words in its label.
    Returns the numbers found, the date and the store name as written, and any monthly targets the message states. */
-const ST_BILLS_INCL = new Set(['GGK', 'GGN', 'HHD', 'JWD', 'KKL', 'KMP', 'LDH', 'LKN', 'MKM', 'MOH', 'MPM', 'NDM', 'RPR', 'SPN']);   // stores whose "total sale bills" already counts order bills
+const ST_BILLS_INCL = new Set(['CHN', 'GGK', 'GGN', 'HHD', 'JAI', 'JWD', 'KKL', 'KMP', 'LDH', 'LKN', 'MKM', 'MOH', 'MPM', 'NDM', 'RPR', 'SPN']);   // stores whose "total sale bills" already counts order bills
 function stParse(text, storeCode) {
   const v = {}, tg = {}, out = { v, tg, day: null, store: '', missed: [], note: '' };
   const numOf = s => { const m = /(\d[\d,]*(?:\.\d+)*)/.exec(s || ''); if (!m) return null; let t = m[1].replace(/,/g, ''); const dec = t.split('.'); if (dec.length > 2 || (dec[1] || '').length > 2) t = t.replace(/\./g, ''); return Number(t); };   // 9.25665 is how some stores write 9,25,665
@@ -998,26 +998,31 @@ function stParse(text, storeCode) {
     if (/walk|wakin|footfall|\bff\b/.test(L)) { if (!mtd) put('walkins'); continue; }
     if (/qty|quantity/.test(L)) { if (!mtd) put('qty'); continue; }
     if (L.includes('exchange')) { put('exchange_bills'); continue; }
+    if (L.includes('bill') && n != null && n > 300) continue;                                   // a rupee amount typed where a count belongs
     if (/order bill/.test(L)) { put('order_bills'); continue; }
     if (L.includes('bill')) { if (!mtd && n != null) { if (L.includes('invoice')) { v.bills = n; invBills = true; } else if (!invBills) v.bills = n; } continue; }
     if (mtd) { const k = L.includes('bag') ? 'bags' : /heel|foot/.test(L) ? 'footwear' : /jewel/.test(L) ? 'jewellery' : L.includes('order') ? 'order' : /invoice|inoice/.test(L) ? 'invoice' : /appa|appe|total sale mtd|^total mtd$|^mtd$/.test(L) ? 'apparel' : null;
       if (k) { put('mtd_' + k); if (tgt && ['apparel', 'bags', 'footwear', 'jewellery'].includes(k)) tg[k] = tgt; } else out.missed.push(line); continue; }
     if (L.includes('bag')) put('bags'); else if (/heel|foot/.test(L)) put('footwear'); else if (/jewel/.test(L)) put('jewellery'); else if (/feedback|qr scan/.test(L)) {}
     else if (L.includes('invoice')) put('invoice'); else if (L.includes('order')) put(L.startsWith('total order') ? 'mtd_order' : 'order');
-    else if (/total sale|today.s sale|total app/.test(L)) put('apparel');
+    else if (/total sale|today.s sale|total app/.test(L)) { if (v.apparel != null && n != null) v.mtd_apparel = n; else put('apparel'); }   // the headline comes first; a second "total" further down is the month's running total
     else if (/advance cash|^cod$|cash/.test(L)) put('cash', true); else if (L.includes('advance')) {}
     else if (/gift|voucher/.test(L)) put('voucher', true); else if (L.includes('credit')) { if (n != null && n >= 100) v.credit_note = n; }
     else if (/link|razor|pay u|district/.test(L)) put('link', true); else if (/upi|phone|g ?pay|google/.test(L)) put('upi', true);
     else if (L.includes('card')) put('card', true); else if (/bank|cheque|neft/.test(L)) put('bank', true);
     else if (n != null) out.missed.push(line);
   }
+  // A sale far from invoice plus order, where the payments add up to invoice plus order, is a typing slip (an extra or missing digit).
+  { const H0 = v.apparel || 0, io = (v.invoice || 0) + (v.order || 0), paid = stPaid(v);
+    if (io > 0 && H0 > 0 && (H0 > 2.5 * io || H0 < io / 2.5) && Math.abs(paid - H0) > 2 && Math.abs(paid - io) <= 2) { v.apparel = io; out.fixed = [H0, io]; } }
   // Some stores count order bills inside "total sale bills". The message's own average order and conversion show which; order bills are then taken out so they are not counted twice.
   const H = v.apparel || 0, b = v.bills || 0, o = v.order_bills || 0, w = v.walkins || 0;
   if (b && o && !invBills) { let inc = 0, exc = 0;
     if (rAov && H) { inc += Math.abs(H / b - rAov) <= Math.max(3, rAov * .01); exc += Math.abs(H / (b + o) - rAov) <= Math.max(3, rAov * .01); }
     if (rConv && w) { inc += Math.abs(100 * b / w - rConv) <= 1.5; exc += Math.abs(100 * (b + o) / w - rConv) <= 1.5; }
     const incl = inc > exc || (inc === exc && storeCode && ST_BILLS_INCL.has(storeCode));
-    if (incl && b >= o) { v.bills = b - o; out.note = `The message counts the ${o} order ${o === 1 ? 'bill' : 'bills'} inside its ${b} sale bills, so sale bills is set to ${b - o}.`; } }
+    if (incl && b >= o) { v.bills = b - o; out.note = (out.fixed ? `Total sale typed as ${out.fixed[0]} is read as ${out.fixed[1]}, which the invoices and payments add up to. ` : '') + `The message counts the ${o} order ${o === 1 ? 'bill' : 'bills'} inside its ${b} sale bills, so sale bills is set to ${b - o}.`; } }
+  if (out.fixed && !out.note) out.note = `Total sale typed as ${out.fixed[0]} is read as ${out.fixed[1]}, which the invoices and payments add up to.`;
   return out;
 }
 /* How stores name themselves in their messages, matched to the store code. */
@@ -1062,8 +1067,12 @@ function stImportRead(text, stores) {
     let key = code + '|' + day; const old = keep.get(key);
     if (old) { const hours = (new Date(m.t + 'Z') - new Date(old.t + 'Z')) / 36e5, k2 = code + '|' + guess;
       if (hours > 18 && guess !== day && !keep.has(k2)) { key = k2; day = guess; out.moved++; } else out.replaced++; }
-    keep.set(key, { code, day, v: p.v, raw: m.body.slice(0, 6000), t: m.t, who: m.who });
+    keep.set(key, { code, day, v: p.v, raw: m.body.slice(0, 6000), t: m.t, who: m.who, raw0: p.fixed ? p.fixed[0] : null });
   }
+  const med = {}; { const g = {}; for (const r of keep.values()) (g[r.code] = g[r.code] || []).push(r.raw0 != null ? r.raw0 : n0(r.v.apparel)); Object.entries(g).forEach(([c, a]) => { a.sort((x, y) => x - y); med[c] = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; }); }
+  out.fixed = [];
+  for (const r of keep.values()) { const v = r.v, H = n0(v.apparel), io = n0(v.invoice) + n0(v.order), paid = stPaid(v);
+    if (r.raw0 != null) out.fixed.push(r); else if (io > 0 && H > 2.5 * io && Math.abs(paid - H) > 2 && H > 8 * med[r.code]) { r.raw0 = H; v.apparel = io; out.fixed.push(r); } }
   out.rows = [...keep.values()].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : a.day < b.day ? -1 : 1);
   return out;
 }
@@ -1338,7 +1347,7 @@ Object.assign(A, {
       const days = R.rows.map(r => r.day).sort(), codes = [...new Set(R.rows.map(r => r.code))], mon = {}; R.rows.forEach(r => { const k = r.day.slice(0, 7); mon[k] = mon[k] || { n: 0, sale: 0 }; mon[k].n++; mon[k].sale += n0(r.v.apparel); });
       $('#imSum').innerHTML = `<p style="margin:0 0 8px"><b>${num(R.rows.length)} reports from ${codes.length} ${pl(codes.length, 'store', 'stores')}</b>, ${dm(days[0])} to ${dm(days[days.length - 1])}.</p>
         <div class="tw"><table class="keep"><thead><tr><th>Month</th><th class="r">Reports</th><th class="r">Total sale</th></tr></thead><tbody>${Object.keys(mon).sort().map(k => `<tr><td>${new Date(k + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td class="r">${num(mon[k].n)}</td><td class="r">${inrShort(mon[k].sale)}</td></tr>`).join('')}</tbody></table></div>
-        <p class="mut" style="margin:8px 0 0">${[R.corrected && num(R.corrected) + ' mistyped dates corrected from the posting time', (R.replaced + R.moved) && num(R.replaced + R.moved) + ' repeat posts settled', R.skipped && num(R.skipped) + pl(R.skipped, ' message', ' messages') + ' skipped for having no sale or no walk-ins', R.noStore && num(R.noStore) + ' skipped because the store could not be recognised'].filter(Boolean).join('; ') || 'Every report read cleanly'}.</p>`; });
+        <p class="mut" style="margin:8px 0 0">${[R.corrected && num(R.corrected) + ' mistyped dates corrected from the posting time', R.fixed && R.fixed.length && num(R.fixed.length) + ' mistyped sale figures corrected from the invoices (' + R.fixed.map(r => stName(S.st.data.stores.find(s => s.code === r.code) || { code: r.code, name: r.code }) + ' ' + dm(r.day)).join(', ') + ')', (R.replaced + R.moved) && num(R.replaced + R.moved) + ' repeat posts settled', R.skipped && num(R.skipped) + pl(R.skipped, ' message', ' messages') + ' skipped for having no sale or no walk-ins', R.noStore && num(R.noStore) + ' skipped because the store could not be recognised'].filter(Boolean).join('; ') || 'Every report read cleanly'}.</p>`; });
   },
   stTargets: () => { const D = S.st.data, month = D.month, T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v])), first = S.st.store || '';
     modal('Targets for ' + new Date(month + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }), `<label>Store</label><select name="store" id="tgStore" required>${opts(D.stores.map(s => ({ id: s.id, name: stName(s) })), first, 'Choose a store')}</select>
