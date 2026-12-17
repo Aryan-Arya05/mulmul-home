@@ -60,7 +60,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}tr.click.on td
 .sfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}.sfg label{margin-top:8px}.sfh{margin:16px 0 0;font-size:14px}
 textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 11px;resize:vertical}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13.5px;margin:10px 0 14px}
-.row.wrap{flex-wrap:wrap}
+.strange{margin:0 0 2px}
 @media (max-width:900px){.stks{grid-template-columns:1fr 1fr}}
 .empty{padding:20px 10px;text-align:center;color:var(--mute)}
 
@@ -536,7 +536,7 @@ async function start() {
   // Usage tracking: record one open per browser session, so founders and admins can see which apps are used.
   try { if (sessionStorage.getItem('mm_open') !== uid) { sessionStorage.setItem('mm_open', uid); sb.rpc('log_app_open', { p_app: 'home' }).then(() => {}, () => {}); } } catch (e) {}
   // Store staff get the Stores section for their own store; founders and admins always have it.
-  if (!admin) { try { const d = await stLoad(monthOf(today())); S.stStores = d.stores.length; S.st = { data: d, day: today() }; } catch (x) { S.stStores = 0; } }
+  if (!admin) { try { const d = await stLoad(monthOf(today())); S.stStores = d.stores.length; S.st = { data: d, day: today(), to: today(), from: today() }; } catch (x) { S.stStores = 0; } }
   route();
   loadNums().catch(() => {});
 }
@@ -936,6 +936,7 @@ const stBills = v => n0(v.bills) + n0(v.order_bills);
 const stPaid = v => ['cash', 'card', 'upi', 'link', 'bank', 'voucher', 'loyalty_pay', 'credit_note'].reduce((t, k) => t + n0(v[k]), 0);
 const monthOf = d => d.slice(0, 7) + '-01', daysIn = d => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate();
 const pc = (a, b) => b ? Math.round(100 * a / b) : null;
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }, gapDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 864e5);
 
 /* Reads a pasted WhatsApp report. Stores write these in many slightly different ways, so each line is matched on the words in its label.
    Returns the numbers found, the date and the store name as written, and any monthly targets the message states. */
@@ -1039,32 +1040,49 @@ function stImportRead(text, stores) {
 const stLoad = async month => { const { data, error } = await sb.rpc('store_tracking', { p_month: month }); if (error) throw error; return data; };
 
 VIEWS.stores = async el => {
-  const st = S.st = S.st || {}; st.day = st.day || dayAgo(1);
-  const month = monthOf(st.day);
-  if (!st.data || st.data.month !== month) { el.innerHTML = '<h1>Stores</h1><div class="sync">Loading the store reports…</div>'; try { st.data = await stLoad(month); } catch (e) { el.innerHTML = `<h1>Stores</h1><div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; } }
-  if (S.view !== 'stores') return;
-  const D = st.data, stores = D.stores, day = st.day, dom = +day.slice(8), dim = daysIn(day);
-  const by = {}; D.reports.forEach(r => (by[r.store_id] = by[r.store_id] || []).push(r));
-  const T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v]));
-  const rows = stores.map(s => { const rs = by[s.id] || [], r = rs.find(x => x.day === day), v = r ? r.v : null, run = stRun(rs, day), tg = T[s.id] || {};
+  const st = S.st = S.st || {}; st.to = st.to || st.day || dayAgo(1); st.from = st.from && st.from <= st.to ? st.from : st.to; st.day = st.to; st.cache = st.cache || {};
+  if (st.data) { st.cache[st.data.month] = st.data; }
+  const from = st.from, day = st.to, one = from === day, months = []; for (let m = monthOf(from); m <= monthOf(day); m = monthOf(addDays(m, 32))) months.push(m);
+  const need = months.filter(m => !st.cache[m]);
+  if (need.length) { el.innerHTML = '<h1>Stores</h1><div class="sync">Loading the store reports…</div>'; try { (await Promise.all(need.map(stLoad))).forEach(d => st.cache[d.month] = d); } catch (e) { el.innerHTML = `<h1>Stores</h1><div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; } }
+  if (S.view !== 'stores' || st.from !== from || st.to !== day) return;
+  const D = st.data = st.cache[monthOf(day)], stores = D.stores, dom = +day.slice(8), dim = daysIn(day), nDays = gapDays(day, from) + 1;
+  const by = {}; D.reports.forEach(r => (by[r.store_id] = by[r.store_id] || []).push(r));                       // the month the range ends in, for month so far
+  const inRange = {}; months.forEach(m => st.cache[m].reports.forEach(r => { if (r.day >= from && r.day <= day) (inRange[r.store_id] = inRange[r.store_id] || []).push(r); }));
+  const T = Object.fromEntries(D.targets.map(t => [t.store_id, t.v])), TM = Object.fromEntries(months.map(m => [m, Object.fromEntries(st.cache[m].targets.map(t => [t.store_id, t.v]))]));
+  const daysOf = m => { const a = m < from ? from : m, e = addDays(monthOf(addDays(m, 32)), -1), b = e > day ? day : e; return gapDays(b, a) + 1; };   // days of the range that fall in month m
+  const rows = stores.map(s => { const rs = by[s.id] || [], rr = (inRange[s.id] || []).sort((a, b) => a.day < b.day ? -1 : 1), r = rr.find(x => x.day === day), run = stRun(rs, day), tg = T[s.id] || {};
+    const v = rr.length ? rr.reduce((a, x) => { ST_FIELDS.forEach(([k]) => { if (x.v[k] != null) a[k] = n0(a[k]) + n0(x.v[k]); }); return a; }, {}) : null;        // the range added up
     const tgt = n0(tg.apparel), sale = v ? stSale(v) : null, bills = v ? stBills(v) : null;
+    const rangeTgt = months.reduce((a, m) => a + n0((TM[m][s.id] || {}).apparel) * daysOf(m) / daysIn(m), 0);
     const expect = tgt * dom / dim, pace = tgt ? run.total / expect : null;
-    return { s, r, v, run, tg, tgt, sale, bills, dayTgt: tgt / dim, conv: v && n0(v.walkins) ? pc(bills, v.walkins) : null, aov: v && bills ? sale / bills : null, pace, mtdPc: pc(run.total, tgt) }; });
-  const inRows = rows.filter(x => x.r), miss = rows.filter(x => !x.r);
+    return { s, r, rr, v, run, tg, tgt, sale, bills, dayTgt: rangeTgt, conv: v && n0(v.walkins) ? pc(bills, v.walkins) : null, aov: v && bills ? sale / bills : null, pace, mtdPc: pc(run.total, tgt) }; });
+  const inRows = rows.filter(x => x.rr.length), miss = rows.filter(x => !x.rr.length), got = rows.reduce((a, x) => a + x.rr.length, 0);
   const sum = f => rows.reduce((a, x) => a + (f(x) || 0), 0);
   const daySale = sum(x => x.sale), dayTgt = sum(x => x.dayTgt), mtd = sum(x => x.run.total), tgtAll = sum(x => x.tgt), walk = sum(x => x.v && n0(x.v.walkins)), bills = sum(x => x.bills);
   const paceAll = tgtAll ? mtd / (tgtAll * dom / dim) : null;
   const paceTxt = p => p == null ? ['', 'No target'] : p >= 1 ? ['ok', 'Ahead'] : p >= .9 ? ['warn', 'Close'] : ['bad', 'Behind'];
   const bar = (p, cls) => `<span class="bar"><i class="${cls || ''}" style="width:${Math.max(0, Math.min(100, p || 0))}%"></i></span>`;
   const kpi = (label, big, sub, cls) => `<div class="card stk"><span class="sm mut">${label}</span><b class="${cls || ''}">${big}</b><span class="sm mut">${sub}</span></div>`;
+  const span = one ? dm(day) : dm(from) + ' to ' + dm(day), on = one ? 'on ' + dm(day) : span, mName = new Date(monthOf(day) + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', timeZone: 'UTC' });
+  const soFar = dom === dim ? mName : mName + ' so far';
+  const PRE = [['day', 'One day'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['tm', 'This month'], ['lm', 'Last month'], ['custom', 'Custom range']];
+  const cur = st.preset || 'day';
   const head = `<div class="row wrap" style="margin-bottom:6px"><h1 class="grow" style="margin:0">Stores</h1>
-      <input type="date" id="stDay" value="${day}" max="${today()}" style="width:auto" aria-label="Report date">
       ${D.admin ? '<button class="btn" data-act="stImport">Import a chat</button><button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
-    <div class="sync">The daily report from each store, with the month so far against target. Showing ${dm(day)}.</div>`;
-  if (!stores.length) { el.innerHTML = head + '<div class="card"><p class="mut">You are not linked to a store yet. Ask an admin to add you to your store in Attendance.</p></div>'; return; }
+    <div class="row wrap strange"><select id="stPre" aria-label="Period" style="width:auto">${opts(PRE.map(([id, name]) => ({ id, name })), cur)}</select>
+      ${cur === 'day' ? `<input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="Date">` : `<input type="date" id="stFrom" value="${from}" max="${today()}" style="width:auto" aria-label="From date"><span class="mut sm">to</span><input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="To date">`}</div>
+    <div class="sync">The daily report from each store, with the month so far against target. Showing ${span}${one ? '' : ', ' + nDays + ' days'}.</div>`;
+  const wire = () => { const set = (f, t, p) => { if (!f || !t) return; if (f > t) [f, t] = [t, f]; if (gapDays(t, f) > 366) f = addDays(t, -366); st.from = f; st.to = st.day = t; if (p) st.preset = p; render(); };
+    $('#stPre').addEventListener('change', e => { const p = e.target.value, t = today(), y = dayAgo(1);
+      if (p === 'day') set(st.to, st.to, p); else if (p === '7') set(addDays(y, -6), y, p); else if (p === '30') set(addDays(y, -29), y, p); else if (p === 'tm') set(monthOf(t), t, p);
+      else if (p === 'lm') { const e2 = addDays(monthOf(t), -1); set(monthOf(e2), e2, p); } else { st.preset = p; render(); } });
+    $('#stTo').addEventListener('change', e => { const v = e.target.value; if (!v) return; if (cur === 'day') set(v, v, 'day'); else set(st.from, v, 'custom'); });
+    const f = $('#stFrom'); if (f) f.addEventListener('change', e => { if (e.target.value) set(e.target.value, st.to, 'custom'); }); };
+  if (!stores.length) { el.innerHTML = head + '<div class="card"><p class="mut">You are not linked to a store yet. Ask an admin to add you to your store in Attendance.</p></div>'; wire(); return; }
   const sel = st.store && rows.find(x => x.s.id === st.store) || (stores.length === 1 ? rows[0] : null);
-  const order = rows.slice().sort((a, b) => (b.r ? 1 : 0) - (a.r ? 1 : 0) || (b.mtdPc ?? -1) - (a.mtdPc ?? -1) || b.run.total - a.run.total);
-  const table = `<div class="tw"><table class="sttab"><thead><tr><th>Store</th><th class="r">Sale</th><th class="r">Of day target</th><th class="r">Walk-ins</th><th class="r">Bills</th><th class="r">Conversion</th><th class="r">Avg order</th><th>Month so far</th><th>Pace</th><th>Report</th></tr></thead><tbody>
+  const order = rows.slice().sort((a, b) => (b.rr.length ? 1 : 0) - (a.rr.length ? 1 : 0) || (one ? (b.mtdPc ?? -1) - (a.mtdPc ?? -1) || b.run.total - a.run.total : (b.sale || 0) - (a.sale || 0)));
+  const table = `<div class="tw"><table class="sttab"><thead><tr><th>Store</th><th class="r">Sale</th><th class="r">${one ? 'Of day target' : 'Of target'}</th><th class="r">Walk-ins</th><th class="r">Bills</th><th class="r">Conversion</th><th class="r">Avg order</th><th>${one ? 'Month so far' : soFar}</th><th>Pace</th><th>${one ? 'Report' : 'Days in'}</th></tr></thead><tbody>
     ${order.map(x => { const [pcCls, pcTxt] = paceTxt(x.pace), dp = x.sale != null && x.dayTgt ? pc(x.sale, x.dayTgt) : null;
       return `<tr class="click ${sel && sel.s.id === x.s.id ? 'on' : ''}" data-act="stPick" data-id="${x.s.id}" tabindex="0"><td><b>${esc(stName(x.s))}</b></td>
         <td class="r">${x.sale != null ? inr(x.sale) : '–'}</td><td class="r ${dp == null ? 'mut' : dp >= 100 ? 'ok' : dp < 70 ? 'bad' : ''}">${dp == null ? '–' : dp + '%'}</td>
@@ -1072,34 +1090,35 @@ VIEWS.stores = async el => {
         <td class="r ${x.conv != null && x.tg.conversion ? (x.conv >= x.tg.conversion ? 'ok' : 'bad') : ''}">${x.conv != null ? x.conv + '%' : '–'}</td>
         <td class="r ${x.aov != null && x.tg.aov ? (x.aov >= x.tg.aov ? 'ok' : 'bad') : ''}">${x.aov != null ? inr(x.aov) : '–'}</td>
         <td style="min-width:150px">${x.run.days ? `<span class="nw">${inrShort(x.run.total)}${x.tgt ? ` <span class="mut sm">of ${inrShort(x.tgt)} · ${x.mtdPc}%</span>` : ''}</span>${x.tgt ? bar(x.mtdPc, pcCls) : ''}` : '<span class="mut">–</span>'}</td>
-        <td><span class="pill ${pcCls}">${pcTxt}</span></td><td>${x.r ? `<span class="pill ok">In</span>` : '<span class="pill bad">Missing</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+        <td><span class="pill ${pcCls}">${pcTxt}</span></td><td>${one ? (x.r ? `<span class="pill ok">In</span>` : '<span class="pill bad">Missing</span>') : `<span class="pill ${x.rr.length === nDays ? 'ok' : x.rr.length ? 'warn' : 'bad'}">${x.rr.length} of ${nDays}</span>`}</td></tr>`; }).join('')}</tbody></table></div>`;
   let detail = '';
-  if (sel) { const x = sel, v = x.v || {}, rs = by[x.s.id] || [], paid = stPaid(v);
+  if (sel) { const x = sel, v = x.v || {}, rs = one ? by[x.s.id] || [] : x.rr, paid = stPaid(v);
     const cat = ST_CATS.map(([k, l]) => { const t = n0(x.tg[k]), a = x.run[k], p = pc(a, t), pp = t ? a / (t * dom / dim) : null;
-      return `<div class="item"><div class="grow"><b>${l}</b><div class="sm mut">${inr(a)}${t ? ' of ' + inr(t) + ' · ' + p + '%' : ' · no target set'}</div>${t ? bar(p, paceTxt(pp)[0]) : ''}</div><div class="r"><span class="sm mut">${dm(day)}</span><br><b>${x.v ? inr(v[k]) : '–'}</b></div></div>`; }).join('');
+      return `<div class="item"><div class="grow"><b>${l}</b><div class="sm mut">${inr(a)}${t ? ' of ' + inr(t) + ' · ' + p + '%' : ' · no target set'}</div>${t ? bar(p, paceTxt(pp)[0]) : ''}</div><div class="r"><span class="sm mut">${one ? dm(day) : 'In the range'}</span><br><b>${x.v ? inr(v[k]) : '–'}</b></div></div>`; }).join('');
     const pays = [['cash', 'Cash'], ['card', 'Card'], ['upi', 'PhonePe / UPI'], ['link', 'Payment link'], ['bank', 'Bank transfer'], ['voucher', 'Gift voucher'], ['loyalty_pay', 'Loyalty card'], ['credit_note', 'Credit note']].filter(p => n0(v[p[0]]));
     const mtdConv = x.run.walkins ? pc(x.run.bills, x.run.walkins) : null, mtdAov = x.run.bills ? x.run.sale / x.run.bills : null;
-    const checks = []; if (x.v) { const sale = x.sale; if (paid && Math.abs(paid - sale) > 1) checks.push(`Payments add up to ${inr(paid)} but the sale is ${inr(sale)}.`); const io = n0(v.invoice) + n0(v.order); if (io && Math.abs(io - sale) > 1) checks.push(`Invoice plus order is ${inr(io)} but the sale is ${inr(sale)}.`); }
+    const checks = []; if (x.v && one) { const sale = x.sale; if (paid && Math.abs(paid - sale) > 1) checks.push(`Payments add up to ${inr(paid)} but the sale is ${inr(sale)}.`); const io = n0(v.invoice) + n0(v.order); if (io && Math.abs(io - sale) > 1) checks.push(`Invoice plus order is ${inr(io)} but the sale is ${inr(sale)}.`); }
     detail = `<div class="card" id="stDetail"><div class="row wrap"><h2 class="grow" style="margin:0">${esc(stName(x.s))}</h2>
-        ${x.r ? `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Correct this report</button>` : `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Add the report for ${dm(day)}</button>`}</div>
+        ${one ? (x.r ? `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Correct this report</button>` : `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Add the report for ${dm(day)}</button>`) : ''}</div>
       ${checks.length ? `<p class="warnbox">${checks.map(esc).join(' ')}</p>` : ''}
-      <div class="grid g2"><div><h3>Month so far against target</h3>${cat}
+      <div class="grid g2"><div><h3>${soFar} against target</h3>${cat}
           <div class="minis" style="margin-top:14px">${mini(mtdConv != null ? mtdConv + '%' : '–', 'Conversion this month' + (x.tg.conversion ? ', target ' + x.tg.conversion + '%' : ''))}${mini(mtdAov != null ? inr(mtdAov) : '–', 'Avg order this month' + (x.tg.aov ? ', target ' + inr(x.tg.aov) : ''))}${mini(num(x.run.reviews) + (x.tg.reviews ? ' of ' + num(x.tg.reviews) : ''), 'Reviews this month')}${mini(x.run.days + ' of ' + dom, 'Days reported')}</div></div>
-        <div><h3>${dm(day)}</h3>${x.v ? `<div class="minis">${mini(inr(x.sale), 'Sale')}${mini(num(v.walkins), 'Walk-ins')}${mini(num(x.bills), 'Bills, ' + num(v.order_bills) + ' on order')}${mini(num(v.qty), 'Pieces')}${mini(inr(v.invoice), 'Invoice sale')}${mini(inr(v.order), 'Order sale')}${mini(num(v.loyalty_cards), 'Loyalty cards given')}${mini(num(v.reviews), 'Reviews')}</div>
-          <h3>How it was paid</h3>${pays.map(([k, l]) => `<div class="item" style="padding:7px 0"><div class="grow">${l}</div><b>${inr(v[k])}</b><span class="mut sm" style="width:44px;text-align:right">${pc(v[k], paid)}%</span></div>`).join('') || '<p class="mut sm">No payment split given.</p>'}` : '<p class="mut">No report for this day yet.</p>'}</div></div>
-      <h3 style="margin-top:18px">Day by day</h3>
+        <div><h3>${span}</h3>${x.v ? `<div class="minis">${mini(inr(x.sale), 'Sale')}${mini(num(v.walkins), 'Walk-ins')}${mini(num(x.bills), 'Bills, ' + num(v.order_bills) + ' on order')}${mini(num(v.qty), 'Pieces')}${mini(inr(v.invoice), 'Invoice sale')}${mini(inr(v.order), 'Order sale')}${mini(num(v.loyalty_cards), 'Loyalty cards given')}${mini(num(v.reviews), 'Reviews')}${one ? '' : mini(x.rr.length + ' of ' + nDays, 'Days reported') + mini(x.conv != null ? x.conv + '%' : '–', 'Conversion') + mini(x.aov != null ? inr(x.aov) : '–', 'Avg order')}</div>
+          <h3>How it was paid</h3>${pays.map(([k, l]) => `<div class="item" style="padding:7px 0"><div class="grow">${l}</div><b>${inr(v[k])}</b><span class="mut sm" style="width:44px;text-align:right">${pc(v[k], paid)}%</span></div>`).join('') || '<p class="mut sm">No payment split given.</p>'}` : `<p class="mut">No report for ${one ? 'this day' : 'these days'} yet.</p>`}</div></div>
+      <h3 style="margin-top:18px">Day by day${one ? '' : ', ' + span}</h3>
       <div class="tw"><table><thead><tr><th>Day</th><th class="r">Sale</th><th class="r">Walk-ins</th><th class="r">Bills</th><th class="r">Conversion</th><th class="r">Avg order</th><th class="r">Pieces</th><th>Entered</th></tr></thead><tbody>
-        ${rs.slice().reverse().map(r => { const b = stBills(r.v), sl = stSale(r.v); return `<tr class="click" data-act="stDay" data-day="${r.day}" tabindex="0"><td class="nw">${dm(r.day)}</td><td class="r">${inr(sl)}</td><td class="r">${num(r.v.walkins)}</td><td class="r">${num(b)}</td><td class="r">${n0(r.v.walkins) ? pc(b, r.v.walkins) + '%' : '–'}</td><td class="r">${b ? inr(sl / b) : '–'}</td><td class="r">${num(r.v.qty)}</td><td class="sm mut">${r.source === 'paste' ? 'From WhatsApp' : 'Form'}${S.profiles[r.by] ? ', ' + esc(S.profiles[r.by].full_name) : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">No reports this month yet</td></tr>'}</tbody></table></div></div>`; }
+        ${rs.slice().reverse().map(r => { const b = stBills(r.v), sl = stSale(r.v); return `<tr class="click" data-act="stDay" data-day="${r.day}" tabindex="0"><td class="nw">${dm(r.day)}</td><td class="r">${inr(sl)}</td><td class="r">${num(r.v.walkins)}</td><td class="r">${num(b)}</td><td class="r">${n0(r.v.walkins) ? pc(b, r.v.walkins) + '%' : '–'}</td><td class="r">${b ? inr(sl / b) : '–'}</td><td class="r">${num(r.v.qty)}</td><td class="sm mut">${r.source === 'paste' ? 'From WhatsApp' : 'Form'}${S.profiles[r.by] ? ', ' + esc(S.profiles[r.by].full_name) : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">No reports here yet</td></tr>'}</tbody></table></div></div>`; }
   const [pa, pt] = paceTxt(paceAll);
   el.innerHTML = head + (stores.length > 1 ? `<div class="grid stks">
-      ${kpi('Reports in', `${inRows.length} <small>of ${stores.length}</small>`, miss.length ? miss.length + ' still missing' : 'Every store has reported', miss.length ? '' : 'ok')}
-      ${kpi('Sale on ' + dm(day), inrShort(daySale), dayTgt ? pc(daySale, dayTgt) + '% of the day target' : 'No targets set yet')}
-      ${kpi('Month so far', inrShort(mtd), tgtAll ? `${pc(mtd, tgtAll)}% of ${inrShort(tgtAll)} · ${pt.toLowerCase()} for day ${dom} of ${dim}` : 'No targets set yet', pa)}
-      ${kpi('Conversion on ' + dm(day), walk ? pc(bills, walk) + '%' : '–', `${num(bills)} bills from ${num(walk)} walk-ins`)}</div>
-    ${miss.length && inRows.length ? `<p class="sm mut" style="margin:14px 0 0"><b>No report yet:</b> ${miss.map(x => esc(stName(x.s))).join(', ')}.</p>` : ''}
-    <div class="card" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day of the month.</p>' : '')
-    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the day's total sale over those bills. Jewellery, bags and footwear are part of the total sale. Pace compares the month so far with the share of the target due by day ${dom}.</p>`;
-  $('#stDay').addEventListener('change', e => { if (e.target.value) { st.day = e.target.value; render(); } });
+      ${one ? kpi('Reports in', `${inRows.length} <small>of ${stores.length}</small>`, miss.length ? miss.length + ' still missing' : 'Every store has reported', miss.length ? '' : 'ok')
+            : kpi('Reports in', `${num(got)} <small>of ${num(stores.length * nDays)}</small>`, `${stores.length} stores over ${nDays} days` + (miss.length ? ', ' + miss.length + ' with none' : ''))}
+      ${kpi('Sale ' + on, inrShort(daySale), dayTgt ? pc(daySale, dayTgt) + (one ? '% of the day target' : '% of the target for these days') : 'No targets set yet')}
+      ${kpi(soFar, inrShort(mtd), tgtAll ? `${pc(mtd, tgtAll)}% of ${inrShort(tgtAll)} · ${pt.toLowerCase()} for day ${dom} of ${dim}` : 'No targets set yet', pa)}
+      ${kpi('Conversion ' + on, walk ? pc(bills, walk) + '%' : '–', `${num(bills)} bills from ${num(walk)} walk-ins`)}</div>
+    ${miss.length && inRows.length ? `<p class="sm mut" style="margin:14px 0 0"><b>No report ${one ? 'yet' : 'in these days'}:</b> ${miss.map(x => esc(stName(x.s))).join(', ')}.</p>` : ''}
+    <div class="card" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day.</p>' : '')
+    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the total sale over those bills. Jewellery, bags and footwear are part of the total sale. Pace compares ${mName} so far with the share of the target due by day ${dom}.${one ? '' : ' For a range, the target is each day\'s share of its month target, added up.'}</p>`;
+  wire();
 };
 
 /* The report form. A pasted WhatsApp message fills it in; the person checks the numbers and saves. */
@@ -1121,7 +1140,7 @@ function stForm(storeId, day) {
       const raw = form._raw || null;
       const { error } = await sb.rpc('store_report_save', { p_store: f.get('store'), p_day: f.get('day'), p_v: v, p_raw: raw, p_source: raw ? 'paste' : 'form' });
       if (error) throw error;
-      S.st.day = f.get('day'); S.st.store = f.get('store'); S.st.data = null; toast('Report saved'); render();
+      S.st.from = S.st.to = S.st.day = f.get('day'); S.st.preset = 'day'; S.st.store = f.get('store'); S.st.data = null; S.st.cache = {}; toast('Report saved'); render();
     }, { ok: 'Save report', noFocus: true });
   const form = $('#ov form'), fill = v => { ST_FIELDS.forEach(([k]) => { $('#sf_' + k).value = v && v[k] != null ? v[k] : ''; }); check(); };
   const check = () => { const v = {}; ST_FIELDS.forEach(([k]) => v[k] = $('#sf_' + k).value); const sale = stSale(v), paid = stPaid(v), io = n0(v.invoice) + n0(v.order), b = stBills(v), out = [];
@@ -1263,7 +1282,7 @@ const C = {
 };
 Object.assign(A, {
   stPick: el => { S.st.store = S.st.store === el.dataset.id ? null : el.dataset.id; render(); if (S.st.store) setTimeout(() => $('#stDetail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50); },
-  stDay: el => { S.st.day = el.dataset.day; render(); },
+  stDay: el => { S.st.from = S.st.to = S.st.day = el.dataset.day; S.st.preset = 'day'; render(); },
   stAdd: el => stForm(el.dataset.id, el.dataset.day),
   stRead: () => { const form = $('#ov form'), text = $('#sfPaste').value, s0 = stMatchStore(stParse(text).store, S.st.data.stores) || S.st.data.stores.find(x => x.id === $('#sfStore').value), p = stParse(text, s0 && s0.code), n = Object.keys(p.v).filter(k => !k.startsWith('mtd_')).length;
     if (!n) { $('#sfRead').textContent = 'No numbers found in that message.'; return; }
@@ -1281,7 +1300,7 @@ Object.assign(A, {
         for (let i = 0; i < R.rows.length; i += 150) { const part = R.rows.slice(i, i + 150).map(r => ({ code: r.code, day: r.day, v: r.v, raw: r.raw }));
           const { error } = await sb.rpc('store_reports_import', { p_rows: part }); if (error) throw new Error(`${error.message || error} (${done} of ${R.rows.length} were loaded before this)`);
           done += part.length; $('#imSum').innerHTML = `<b>Loading… ${num(done)} of ${num(R.rows.length)}</b>`; }
-        S.st.day = R.rows.reduce((a, r) => r.day > a ? r.day : a, ''); S.st.data = null; toast(num(done) + ' reports loaded'); render(); }, { ok: 'Load reports', noFocus: true });
+        S.st.from = S.st.to = S.st.day = R.rows.reduce((a, r) => r.day > a ? r.day : a, ''); S.st.preset = 'day'; S.st.data = null; S.st.cache = {}; toast(num(done) + ' reports loaded'); render(); }, { ok: 'Load reports', noFocus: true });
     $('#imFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; $('#imSum').textContent = 'Reading…';
       try { R = stImportRead(await f.text(), S.st.data.stores); } catch (x) { R = null; $('#imSum').innerHTML = `<span class="bad">${esc(x.message || x)}</span>`; return; }
       if (!R.rows.length) { $('#imSum').innerHTML = `<span class="bad">No store reports found in this file${R.messages ? ' (' + num(R.messages) + ' messages read)' : '. It does not look like a WhatsApp chat export'}.</span>`; return; }
@@ -1295,7 +1314,7 @@ Object.assign(A, {
       ${ST_TARGETS.map(([k, l]) => `<label for="tg_${k}">${l}</label><input id="tg_${k}" name="${k}" type="number" min="0" step="any" placeholder="No target">`).join('')}
       <p class="sm mut">The day target is the month target divided by the days in the month.</p>`, async f => { const v = {}; ST_TARGETS.forEach(([k]) => { const x = f.get(k); if (x !== '' && x != null) v[k] = Number(x); });
         const { error } = await sb.rpc('store_target_save', { p_store: f.get('store'), p_month: month, p_v: v }); if (error) throw error;
-        S.st.store = f.get('store'); S.st.data = null; toast('Targets saved'); render(); }, { ok: 'Save targets', noFocus: true });
+        S.st.store = f.get('store'); S.st.data = null; S.st.cache = {}; toast('Targets saved'); render(); }, { ok: 'Save targets', noFocus: true });
     const put = () => { const v = T[$('#tgStore').value] || {}; ST_TARGETS.forEach(([k]) => $('#tg_' + k).value = v[k] != null ? v[k] : ''); }; $('#tgStore').addEventListener('change', put); put(); },
 });
 
