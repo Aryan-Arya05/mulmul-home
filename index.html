@@ -427,6 +427,12 @@ const SB_URL = 'https://zcnthnhdwdtxalijrcik.supabase.co';            // Mulmul 
 const SB_KEY = 'sb_publishable_FWivcWTl1QYFEXl5A6akMA_V2hbQcSD';
 const SALES_URL = 'https://idhtjxirqvaensqhozdc.supabase.co';         // sales and stock database
 const SALES_KEY = 'sb_publishable_AQumcF8aqgNNdrOtSCp4Ig_fBJWSnEK';
+// Arrived from an invite or password-reset email. The link carries a one-time sign-in in the address; it is taken out of the address before anything else reads it.
+const LAND = (() => { const h = new URLSearchParams(location.hash.replace(/^#/, '')), t = h.get('type') || '';
+  if (h.get('access_token') && h.get('refresh_token') && /^(invite|recovery|signup|magiclink)$/.test(t)) { history.replaceState(null, '', location.pathname + location.search); return { at: h.get('access_token'), rt: h.get('refresh_token') }; }
+  if (h.get('error_description') || h.get('error_code')) { history.replaceState(null, '', location.pathname + location.search); return { err: h.get('error_code') === 'otp_expired' ? 'This link has expired or was already used. Ask for a new invite.' : (h.get('error_description') || 'This link did not work. Ask for a new invite.') }; }
+  return null; })();
+const LANDED = !!(LAND && LAND.at);
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -561,7 +567,9 @@ async function start() {
   try { if (sessionStorage.getItem('mm_open') !== uid) { sessionStorage.setItem('mm_open', uid); sb.rpc('log_app_open', { p_app: 'home' }).then(() => {}, () => {}); } } catch (e) {}
   // Store staff get the Stores section for their own store; founders and admins always have it.
   if (!admin) { try { const d = await stLoad(monthOf(today())); S.stStores = d.stores.length; S.st = { data: d, day: today(), to: today(), from: today() }; } catch (x) { S.stStores = 0; } }
+  if (!admin && S.stStores && !VIEWS[location.hash.slice(1)]) location.hash = '#stores';     // store accounts open straight on their store
   route();
+  if (LANDED && !S.welcomed) { S.welcomed = true; A.welcomePw(); }
   loadNums().catch(() => {});
 }
 
@@ -1109,7 +1117,7 @@ VIEWS.stores = async el => {
   const PRE = [['day', 'One day'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['tm', 'This month'], ['lm', 'Last month'], ['custom', 'Custom range']];
   const cur = st.preset || 'day';
   const head = `<div class="row wrap sthead" style="margin-bottom:6px"><h1 class="grow" style="margin:0">Stores</h1>
-      ${D.admin ? '<button class="btn" data-act="stImport">Import a chat</button><button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
+      ${D.admin ? '<button class="btn" data-act="stInvite">Invite stores</button><button class="btn" data-act="stImport">Import a chat</button><button class="btn" data-act="stTargets">Set targets</button>' : ''}<button class="btn pri" data-act="stAdd">Add a report</button></div>
     <div class="row wrap strange"><select id="stPre" aria-label="Period" style="width:auto">${opts(PRE.map(([id, name]) => ({ id, name })), cur)}</select>
       ${cur === 'day' ? `<input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="Date">` : `<input type="date" id="stFrom" value="${from}" max="${today()}" style="width:auto" aria-label="From date"><span class="mut sm">to</span><input type="date" id="stTo" value="${day}" max="${today()}" style="width:auto" aria-label="To date">`}</div>
     <div class="sync">The daily report from each store, with the month so far against target. Showing ${span}${one ? '' : ', ' + nDays + ' days'}.</div>`;
@@ -1309,6 +1317,12 @@ const A = {
         if (data && data.error) throw new Error(data.error);
         toast('Password set for ' + (p.full_name || p.email)); }, { ok: 'Set password' }); },
   genPw: () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(12)); const i = $('#pwNew'); if (i) { i.value = Array.from(r, x => A[x % A.length]).join(''); i.select(); } },
+  // Shown once to someone who arrives from an invite or reset link.
+  welcomePw: () => modal('Welcome. Set your password', `<p class="sm mut" style="margin:0 0 6px">You will sign in to home.mulmul.co with your email and this password from now on.</p>
+      <label>New password</label><input name="p1" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      <label>Type it again</label><input name="p2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">`,
+      async f => { if (f.get('p1') !== f.get('p2')) throw new Error('The two passwords do not match.');
+        const { error } = await sb.auth.updateUser({ password: f.get('p1') }); if (error) throw error; await sb.rpc('mark_joined'); toast('Password saved. You are all set.'); }, { ok: 'Save password' }),
   // Anyone can change their own password here.
   myPw: () => modal('Change my password', `<label>New password</label><input name="p1" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
       <label>Type it again</label><input name="p2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">`,
@@ -1333,6 +1347,27 @@ Object.assign(A, {
     const s = stMatchStore(p.store, S.st.data.stores); if (s) $('#sfStore').value = s.id;
     $('#sfRead').textContent = `Read ${n} numbers` + (p.day ? ' for ' + dm(p.day) : '') + (s ? ', ' + stName(s) : p.store ? `. Could not match the store "${p.store}", choose it above` : '') + '. Check them below, then save.' + (p.note ? ' ' + p.note : '') + (p.missed.length ? ' Not used: ' + p.missed.join('; ') : '');
     form.dispatchEvent(new Event('input')); $('#sf_apparel').dispatchEvent(new Event('input', { bubbles: true })); },
+  // Invite each store's mailbox to Home. An invited store signs in and sees only its own store in this section.
+  stInvite: async () => { let L; try { const { data, error } = await sb.rpc('store_report_invites'); if (error) throw error; L = data || []; } catch (x) { toast(x.message || String(x)); return; }
+    const nm = r => stName({ code: r.code, name: r.name }), todo = again => L.filter(r => !r.joined && (again || !r.invited));
+    const status = r => r.joined ? '<span class="pill ok">Joined</span>' : r.invited ? '<span class="pill warn">Invited, not joined</span>' : '<span class="pill">Not invited</span>';
+    const list = () => `<div class="tw" style="max-height:44vh;overflow:auto"><table class="keep"><thead><tr><th>Store</th><th>Email</th><th>Status</th></tr></thead><tbody>${L.map(r => `<tr><td><b>${esc(nm(r))}</b></td><td class="sm">${esc(r.email)}</td><td id="iv_${r.code}">${status(r)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No store emails are set up yet</td></tr>'}</tbody></table></div>`;
+    modal('Invite stores to report here', `<p class="sm mut" style="margin:0 0 8px">Each store gets an email with a link. The link opens Home, asks them to set a password, and shows only their own store. They then file the daily report with Add a report.</p>
+      ${list()}<label class="chk" style="margin-top:10px"><input type="checkbox" name="again"> Send again to stores that were invited but have not joined</label>
+      <div id="ivOut" class="sm" style="margin-top:10px"></div>`, async f => { const rows = todo(f.get('again')); if (!rows.length) throw new Error('Every store here has already been invited. Tick "Send again" to resend.');
+        const btn = $('#mok'), links = [], bad = []; let sent = 0; btn.disabled = true;
+        for (const [i, r] of rows.entries()) { $('#ivOut').innerHTML = `<b>Sending ${i + 1} of ${rows.length}: ${esc(nm(r))}…</b>`; const cell = $('#iv_' + r.code);
+          try { const { data, error } = await sb.functions.invoke('invite', { body: { email: r.email, full_name: nm(r) + ' store', title: 'Store', role: 'member', team_ids: [], site: 'home' } });
+            if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (x) {} throw new Error(m); } if (data && data.error) throw new Error(data.error);
+            r.invited = true; if (data.emailed) { sent++; if (cell) cell.innerHTML = '<span class="pill ok">Email sent</span>'; } else { links.push(nm(r) + ' (' + r.email + '): ' + data.link); if (cell) cell.innerHTML = '<span class="pill warn">Link ready</span>'; } }
+          catch (x) { bad.push(nm(r) + ': ' + (x.message || x)); if (cell) cell.innerHTML = '<span class="pill bad">Failed</span>'; }
+          await new Promise(res => setTimeout(res, 1200)); }
+        btn.disabled = false; loadBase().catch(() => {});
+        $('#ivOut').innerHTML = `<p style="margin:0 0 6px"><b>${sent} ${pl(sent, 'invite', 'invites')} emailed.</b>${links.length ? ` ${links.length} could not be emailed (the mail service limits how many it sends in an hour), so here are their one-time links. Send each one only to that store; it works like a password.` : ''}</p>
+          ${links.length ? `<textarea id="ivLinks" rows="6" readonly>${esc(links.join('\n\n'))}</textarea><button type="button" class="btn sm" data-act="ivCopy" style="margin-top:6px">Copy the links</button>` : ''}
+          ${bad.length ? `<p class="bad" style="margin:8px 0 0">${bad.map(esc).join('<br>')}</p>` : ''}`;
+        return false; }, { ok: 'Send invites', noFocus: true }); },
+  ivCopy: () => { const t = $('#ivLinks'); if (t) navigator.clipboard.writeText(t.value).then(() => toast('Links copied')); },
   stImport: () => { let R = null;
     modal('Import a WhatsApp chat', `<p class="sm mut" style="margin:0 0 4px">In WhatsApp open the group where stores post, tap the group name, then Export chat, Without media. Choose that .txt file here. Reports already in Home for the same store and date are replaced.</p>
       <label for="imFile">Chat export (.txt)</label><input type="file" id="imFile" accept=".txt,.md,text/plain">
@@ -1375,6 +1410,8 @@ $('#gateForm').onsubmit = async e => {
   $('#gateGo').disabled = false; if (error) $('#gateMsg').textContent = error.message;
 };
 $('#gateGoogle').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }).then(({ error }) => { if (error) $('#gateMsg').textContent = error.message; });
+if (LAND && LAND.at) sb.auth.setSession({ access_token: LAND.at, refresh_token: LAND.rt }).then(({ error }) => { if (error) $('#gateMsg').textContent = 'This link has expired or was already used. Ask for a new invite.'; });
+if (LAND && LAND.err) $('#gateMsg').textContent = LAND.err;
 let shownFor;                                                                       // avoid reloading on token refresh events
 sb.auth.onAuthStateChange((_e, session) => { const id = session ? session.user.id : null; if (id !== shownFor) { shownFor = id; show(session); } });
 sb.auth.getSession().then(({ data }) => { if (shownFor === undefined) { shownFor = data.session ? data.session.user.id : null; show(data.session); } });
