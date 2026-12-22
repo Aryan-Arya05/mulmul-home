@@ -194,6 +194,14 @@ tr:last-child td{border-bottom:0}
 .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nw{white-space:nowrap}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0;color:var(--accent)}
+.today{margin:0 0 14px}.today .tsum{margin:8px 0 4px;max-width:78ch;line-height:1.5}
+.tdi{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.tdi b{font-size:15.5px}.tdi p{margin:4px 0 0;max-width:78ch;line-height:1.5}.tdi .pill{margin-top:2px;min-width:58px;text-align:center}
+.tdi .tfacts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}.tdi .tfacts span{font-size:13px;color:var(--mute)}.tdi .tfacts b{font-size:13.5px;color:var(--ink);margin-left:5px}
+.tdi .tbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.today details{border-top:1px solid var(--line)}.today details>summary{padding:12px 0;font-size:14px;font-weight:650;color:var(--mute);cursor:pointer}
+.today details .tdi:first-of-type{border-top:0;padding-top:2px}
+@media(max-width:760px){.tdi{grid-template-columns:auto 1fr}.tdi .tbtn{grid-column:1/-1;justify-content:flex-start}}
 details.fold{margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 18px}
 details.fold>summary{color:var(--ink);font-size:16px;font-weight:650;padding:15px 0;display:flex;align-items:center;gap:10px;list-style:none}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -881,10 +889,39 @@ const bizLoad = () => { S.sec = S.sec || {}; return S.sec.biz = S.sec.biz || (as
   if (sp.error) throw sp.error;
   return { org: await r.json(), spend: sp.data || [] }; })(); };
 
+// Today: the daily agent brief. A scheduled run reads stores, sales, stock and ads each morning and saves what it found;
+// founders answer each item here. Nothing is changed on Meta, Shopify or Vinculum from this panel.
+const todayLoad = () => once('today', async () => { const { data, error } = await sb.rpc('home_today'); if (error) throw error; return data; });
+const TD_LINK = { stores: ['#stores', 'Open Stores'], integrations: ['#integrations', 'Open Integrations'], ads: [URLS['ads-control'], 'Open Ads Control'], sales: [URLS.sales, 'Open Sales'], production: [URLS.production, 'Open Production'] };
+const TD_TONE = { act: 'bad', watch: 'warn', good: 'ok' };
+const TD_DONE = { approved: 'Approved', declined: 'Not now', done: 'Done' };
+function todayPanel(T) {
+  const d = T && T.doc; if (!d || !Array.isArray(d.items)) return `<div class="card today"><h2>Today</h2><p class="mut tsum">The daily brief has not been written yet. It is written every morning from the stores, sales, stock and ads data.</p></div>`;
+  const marks = T.marks || {}, stale = d.updated && Date.now() - new Date(d.updated) > 30 * 3600e3;
+  const item = (x, m) => { const ln = TD_LINK[x.link], ext = ln && /^http/.test(ln[0] || '');
+    const btns = m ? `<span class="sm mut">${TD_DONE[m.state] || 'Done'}${m.by ? ' by ' + esc(m.by.split(' ')[0]) : ''}</span><button class="btn sm ghost" data-act="tdMark" data-id="${esc(x.id)}" data-state="">Undo</button>`
+      : (x.ask === 'approve' ? `<button class="btn sm pri" data-act="tdMark" data-id="${esc(x.id)}" data-state="approved">Approve</button><button class="btn sm" data-act="tdMark" data-id="${esc(x.id)}" data-state="declined">Not now</button>`
+        : x.level !== 'good' ? `<button class="btn sm" data-act="tdMark" data-id="${esc(x.id)}" data-state="done">Mark done</button>` : '')
+        + (ln && ln[0] ? `<a class="btn sm ghost" href="${ln[0]}"${ext ? ' target="_blank" rel="noopener"' : ''}>${ln[1]}</a>` : '');
+    return `<div class="tdi"><span class="pill ${TD_TONE[x.level] || ''}">${esc(x.area || '')}</span><div><b>${esc(x.title)}</b><p class="sm">${esc(x.detail || '')}</p>${
+      Array.isArray(x.facts) && x.facts.length ? `<div class="tfacts">${x.facts.map(f => `<span>${esc(f[0])}<b>${esc(f[1])}</b></span>`).join('')}</div>` : ''}${
+      x.action && !m ? `<p class="sm"><b style="font-size:inherit">Next:</b> ${esc(x.action)}</p>` : ''}</div><div class="tbtn">${btns}</div></div>`; };
+  const open = d.items.filter(x => x.level === 'act' && !marks[x.id]), watch = d.items.filter(x => x.level !== 'act' && x.level !== 'good' && !marks[x.id]), good = d.items.filter(x => x.level === 'good' && !marks[x.id]), handled = d.items.filter(x => marks[x.id]);
+  const need = open.length;
+  return `<div class="card today"><div class="row wrap"><h2 class="grow">Today</h2>${stale ? '<span class="pill warn">Not updated today</span>' : ''}<span class="sm mut">${need ? need + (need === 1 ? ' item needs' : ' items need') + ' you' : 'Nothing needs you'} · brief for ${d.day ? dm(d.day) : ''}${d.updated ? ', written ' + dt(d.updated) : ''}</span></div>
+    ${(d.summary || []).map(t => `<p class="tsum">${esc(t)}</p>`).join('')}
+    ${open.map(x => item(x)).join('')}
+    ${watch.length ? `<details${open.length ? '' : ' open'}><summary>Worth watching (${watch.length})</summary>${watch.map(x => item(x)).join('')}</details>` : ''}
+    ${good.length ? `<details><summary>Going well (${good.length})</summary>${good.map(x => item(x)).join('')}</details>` : ''}
+    ${handled.length ? `<details><summary>Handled (${handled.length})</summary>${handled.map(x => item(x, marks[x.id])).join('')}</details>` : ''}
+    ${(d.notes || []).length ? `<details><summary>How this is worked out</summary>${d.notes.map(t => `<p class="sm mut" style="margin:0 0 8px;max-width:78ch">${esc(t)}</p>`).join('')}</details>` : ''}</div>`;
+}
+
 VIEWS.business = async el => {
   const b = S.biz = S.biz || { range: 'ytd' };
   if (!b.data) el.innerHTML = '<h1>Business</h1><div class="sync">Loading revenue, spend and customers…</div>';
   let D; try { D = await bizLoad(); } catch (e) { S.sec.biz = null; el.innerHTML = `<h1>Business</h1><div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
+  const TD = await todayLoad();
   if (S.view !== 'business') return;
   b.data = D; const O = D.org;
   const cur = ym(today()), all = []; for (let m = '2026-01'; m <= cur; m = nextM(m)) all.push(m);
@@ -926,6 +963,7 @@ VIEWS.business = async el => {
   const spRows = spend.slice().reverse().map(s => `<tr><td class="nw">${esc(mLong(s.month))}</td><td>${esc(s.channel)}${s.label ? ' · ' + esc(s.label) : ''}</td><td class="r">${inr(s.amount_inr)}</td><td>${s.source === 'auto' ? '<span class="pill">Synced</span>' : '<span class="pill ok">Entered</span>'}</td><td class="sm mut">${esc(s.note || '')}</td><td class="r"><button class="btn sm ghost" data-act="bizSpend" data-id="${s.id}">Edit</button></td></tr>`).join('');
   el.innerHTML = `<div class="row wrap"><h1 class="grow">Business</h1><select aria-label="Period" style="width:auto" data-chg="bizRange">${opts(BIZ_RANGES.map(([id, name]) => ({ id, name })), b.range)}</select><button class="btn pri" data-act="bizSpend">Add spend</button></div>
     <div class="sync">${esc(span)} · every channel, in rupees${O.as_of ? ' · sales as of ' + dm(O.as_of) + ', ' + hm(O.as_of) : ''} · founders only</div>
+    ${todayPanel(TD)}
     <div class="grid g3">
       ${kpi('Net revenue', cr(net), `Booked ${cr(booked)} · ${share(net, booked)} kept after cancels and returns`)}
       ${kpi('Marketing spend', spendT ? cr(spendT) : '–', spendT && net ? (100 * spendT / net).toFixed(1) + '% of net revenue' : 'Nothing entered for these months')}
@@ -1355,6 +1393,10 @@ function teamMembersModal(id) {
 
 /* ---------- actions ---------- */
 const A = {
+  tdMark: async el => { const id = el.dataset.id, state = el.dataset.state || null, T = await todayLoad(), x = T && T.doc && (T.doc.items || []).find(i => i.id === id);
+    el.disabled = true; const { error } = await sb.rpc('home_today_mark', { p_item: id, p_state: state, p_title: x ? x.title : null }); if (fail(error)) { el.disabled = false; return; }
+    if (T) { T.marks = T.marks || {}; if (state) T.marks[id] = { state, by: me && me.full_name, at: new Date().toISOString() }; else delete T.marks[id]; }
+    toast(state ? TD_DONE[state] : 'Reopened'); render(); },
   bizSpend: el => { const row = el.dataset.id ? ((S.biz && S.biz.data && S.biz.data.spend) || []).find(s => s.id === el.dataset.id) : null;
     modal(row ? 'Edit spend' : 'Add spend', `<div class="row wrap"><div class="grow"><label>Month</label><input type="month" name="month" required min="2026-01" max="${ym(today())}" value="${row ? ym(row.month) : ym(today())}"></div>
       <div class="grow"><label>Channel</label><select name="channel" required>${opts(BIZ_SPEND.map(c => ({ id: c, name: c })), row ? row.channel : 'Google Ads')}</select></div></div>
