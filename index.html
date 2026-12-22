@@ -194,6 +194,14 @@ tr:last-child td{border-bottom:0}
 .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nw{white-space:nowrap}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0;color:var(--accent)}
+.today{margin:0 0 14px}.today .tsum{margin:8px 0 4px;max-width:78ch;line-height:1.5}
+.tdi{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.tdi b{font-size:15.5px}.tdi p{margin:4px 0 0;max-width:78ch;line-height:1.5}.tdi .pill{margin-top:2px;min-width:58px;text-align:center}
+.tdi .tfacts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px}.tdi .tfacts span{font-size:13px;color:var(--mute)}.tdi .tfacts b{font-size:13.5px;color:var(--ink);margin-left:5px}
+.tdi .tbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.today details{border-top:1px solid var(--line)}.today details>summary{padding:12px 0;font-size:14px;font-weight:650;color:var(--mute);cursor:pointer}
+.today details .tdi:first-of-type{border-top:0;padding-top:2px}
+@media(max-width:760px){.tdi{grid-template-columns:auto 1fr}.tdi .tbtn{grid-column:1/-1;justify-content:flex-start}}
 details.fold{margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 18px}
 details.fold>summary{color:var(--ink);font-size:16px;font-weight:650;padding:15px 0;display:flex;align-items:center;gap:10px;list-style:none}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -581,6 +589,7 @@ const ICO = {
   admin: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   integrations: '<path d="M9 7V3M15 7V3M7 7h10v5a5 5 0 0 1-10 0zM12 17v4"/>',
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  business: '<path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/>',
   stores: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>',
   theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
@@ -595,7 +604,7 @@ const ICO = {
   stock: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
 };
 const ico = (k, cls) => `<svg ${cls ? `class="${cls}" ` : ''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
-const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps']].concat(admin || S.stStores ? [['stores', 'Stores']] : [], [['people', 'People']]).concat(admin ? [['activity', 'Activity'], ['admin', 'Admin'], ['integrations', 'Integrations']] : []);
+const NAV = () => [['overview', 'Overview']].concat(isFounder() ? [['business', 'Business']] : [], [['dashboards', 'Apps']]).concat(admin || S.stStores ? [['stores', 'Stores']] : [], [['people', 'People']]).concat(admin ? [['activity', 'Activity'], ['admin', 'Admin'], ['integrations', 'Integrations']] : []);
 const DASH_KEYS = ['ads-control', 'sales', 'production'];                 // these become sections of this app; for now they open their own pages
 const navBtn = ([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`;
 /* The menu is in labelled groups that fold. Which groups are open is remembered on this device. */
@@ -605,10 +614,10 @@ const group = (k, label, body, openByDefault, badge) => { if (!body) return ''; 
 function sideHTML() {
   const nav = NAV(), apps = shown(), link = a => { const x = S.nums[a.key] || {};
     return `<a class="nav" href="${a.url}">${ico(a.key)}<span>${esc(a.name.replace(' & Replenishment', ''))}</span>${x.cls === 'bad' && x.raw && DASH_KEYS.includes(a.key) ? `<span class="cnt" title="${esc(x.num + ' ' + (x.lbl || ''))}">${esc(x.num)}</span>` : ico('ext', 'ext')}</a>`; };
-  const dash = apps.filter(a => DASH_KEYS.includes(a.key)), tools = apps.filter(a => !DASH_KEYS.includes(a.key)), company = nav.filter(([k]) => k !== 'overview' && k !== 'dashboards');
+  const dash = apps.filter(a => DASH_KEYS.includes(a.key)), tools = apps.filter(a => !DASH_KEYS.includes(a.key)), company = nav.filter(([k]) => k !== 'overview' && k !== 'dashboards' && k !== 'business');
   const alerts = dash.reduce((n, a) => { const x = S.nums[a.key] || {}; return n + (x.cls === 'bad' && x.raw ? 1 : 0); }, 0);
   return `<div class="brand"><span class="knot"></span>Mulmul</div>
-    ${navBtn(nav[0])}
+    ${navBtn(nav[0])}${isFounder() ? navBtn(['business', 'Business']) : ''}
     ${group('dash', 'Dashboards', dash.map(link).join(''), true, alerts ? alerts + ' need a look' : '')}
     ${group('tools', 'Team tools', tools.map(link).join(''), false)}
     ${group('company', 'Company', company.map(navBtn).join(''), company.some(([k]) => k === S.view))}
@@ -627,7 +636,7 @@ function renderShell() {
       <div class="moresheet" id="more" hidden>${nav.slice(4).map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}</div>` : ''}</nav>`;
 }
 const VIEWS = {};
-function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations' && v !== 'activity') || admin) && (v !== 'stores' || admin || S.stStores) ? v : 'overview'; renderShell(); render(); }
+function route() { const v = location.hash.slice(1); S.view = VIEWS[v] && ((v !== 'admin' && v !== 'integrations' && v !== 'activity') || admin) && (v !== 'stores' || admin || S.stStores) && (v !== 'business' || isFounder()) ? v : 'overview'; renderShell(); render(); }
 function render() { const el = $('#view'); if (el) VIEWS[S.view](el); }
 window.addEventListener('hashchange', route);
 
@@ -692,22 +701,22 @@ function vizCols(id, c) {
         if (k === live.length - 1) { const r = Math.min(4, h, bw / 2); col += `<path class="${s.cls}" d="M${x},${yt + h}V${yt + r}a${r},${r} 0 0 1 ${r},-${r}H${x + bw - r}a${r},${r} 0 0 1 ${r},${r}V${yt + h}Z"/>`; }
         else col += `<rect class="${s.cls}" x="${x}" y="${yt}" width="${bw}" height="${h}"/>`; }); }
     g += `<g class="viz-col" data-i="${i}">${col}</g>`;
-    if (i % every === (n - 1) % every) g += `<text x="${VL + band * i + band / 2}" y="${VH - 6}" text-anchor="middle" class="viz-tick">${dm(d)}</text>`;
+    if (i % every === (n - 1) % every) g += `<text x="${VL + band * i + band / 2}" y="${VH - 6}" text-anchor="middle" class="viz-tick">${(c.lab || dm)(d)}</text>`;
   });
   if (lastI >= 0) g += `<text x="${Math.min(VW - VR - 14, VL + band * lastI + band / 2)}" y="${Math.max(11, y(tot(lastI)) - 6)}" text-anchor="middle" class="viz-val">${fmt(Math.round(tot(lastI)))}</text>`;
-  c.days.forEach((d, i) => { g += `<rect class="viz-hit" data-viz="${id}" data-i="${i}" x="${VL + band * i}" y="${VT}" width="${band}" height="${ph}" tabindex="0" aria-label="${esc(dm(d) + ': ' + (has(i) ? c.series.filter(s => s.vals[i] != null).map(s => s.name + ' ' + full(s.vals[i])).join(', ') : c.none || 'no data'))}"/>`; });
+  c.days.forEach((d, i) => { g += `<rect class="viz-hit" data-viz="${id}" data-i="${i}" x="${VL + band * i}" y="${VT}" width="${band}" height="${ph}" tabindex="0" aria-label="${esc((c.lab || dm)(d) + ': ' + (has(i) ? c.series.filter(s => s.vals[i] != null).map(s => s.name + ' ' + full(s.vals[i])).join(', ') : c.none || 'no data'))}"/>`; });
   const used = c.series.filter(s => s.vals.some(v => v != null));
   return `<div class="viz">${used.length > 1 ? `<div class="viz-legend">${used.map(s => `<span class="viz-key"><span class="sw ${s.cls}"></span>${esc(s.name)}</span>`).join('')}</div>` : ''}
     <svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(c.aria)}">${g}</svg><div class="viz-tip" hidden></div>
-    <details><summary>Show as a table</summary><div class="tw"><table><thead><tr><th>Day</th>${used.map(s => `<th class="r">${esc(s.name)}</th>`).join('')}${used.length > 1 ? '<th class="r">Total</th>' : ''}</tr></thead><tbody>
-    ${c.days.map((d, i) => `<tr><td class="nw">${wd(d)}</td>${has(i) ? used.map(s => `<td class="r">${s.vals[i] == null ? '–' : full(s.vals[i])}</td>`).join('') + (used.length > 1 ? `<td class="r"><b>${full(tot(i))}</b></td>` : '') : `<td colspan="${used.length + (used.length > 1 ? 1 : 0)}" class="mut">${esc(c.none || 'No data')}</td>`}</tr>`).reverse().join('')}</tbody></table></div></details></div>`;
+    <details><summary>Show as a table</summary><div class="tw"><table><thead><tr><th>${c.unit || 'Day'}</th>${used.map(s => `<th class="r">${esc(s.name)}</th>`).join('')}${used.length > 1 ? '<th class="r">Total</th>' : ''}</tr></thead><tbody>
+    ${c.days.map((d, i) => `<tr><td class="nw">${(c.lab || wd)(d)}</td>${has(i) ? used.map(s => `<td class="r">${s.vals[i] == null ? '–' : full(s.vals[i])}</td>`).join('') + (used.length > 1 ? `<td class="r"><b>${full(tot(i))}</b></td>` : '') : `<td colspan="${used.length + (used.length > 1 ? 1 : 0)}" class="mut">${esc(c.none || 'No data')}</td>`}</tr>`).reverse().join('')}</tbody></table></div></details></div>`;
 }
 function vizTip(hit, on) {
   const root = hit.closest('.viz'), tip = root.querySelector('.viz-tip'), c = VIZ[hit.dataset.viz], i = +hit.dataset.i;
   root.querySelectorAll('.viz-col').forEach(g => g.setAttribute('opacity', !on || +g.dataset.i === i ? 1 : .4));
   if (!on || !c) { tip.hidden = true; return; }
   const full = v => c.money ? inr(v) : num(v), live = c.series.filter(s => s.vals[i] != null), sum = live.reduce((s, x) => s + x.vals[i], 0);
-  tip.innerHTML = `<b>${wd(c.days[i])}</b>` + (live.length ? live.slice().reverse().map(s => `<div class="viz-tr"><span class="sw ${s.cls}"></span>${esc(s.name)}<b>${full(s.vals[i])}</b></div>`).join('')
+  tip.innerHTML = `<b>${(c.lab || wd)(c.days[i])}</b>` + (live.length ? live.slice().reverse().map(s => `<div class="viz-tr"><span class="sw ${s.cls}"></span>${esc(s.name)}<b>${full(s.vals[i])}</b></div>`).join('')
     + (live.length > 1 || c.foot ? `<div class="viz-tt">${live.length > 1 ? full(sum) + ' in total' : ''}${c.foot && c.foot(i) ? (live.length > 1 ? '. ' : '') + esc(c.foot(i)) : ''}</div>` : '') : `<div class="viz-tt">${esc(c.none || 'No data')}</div>`);
   tip.hidden = false; tip.style.left = Math.min(72, Math.max(28, (VL + (c.W - VL - VR) / c.days.length * (i + .5)) / c.W * 100)) + '%';
 }
@@ -864,6 +873,117 @@ VIEWS.overview = el => {
 };
 
 /* ---------- activity: tasks and app usage, for founders and admins ---------- */
+/* ---------- business: revenue, spend, customers and lifetime value across every channel (founders only) ---------- */
+const isFounder = () => !!me && me.role === 'founder';
+const BIZ_SPEND = ['Meta Ads', 'Google Ads', 'Retention tools', 'Offline and other'];
+const BIZ_RANGES = [['ytd', 'This year so far'], ['m6', 'Last 6 months'], ['m3', 'Last 3 months'], ['p1', 'Last month'], ['m1', 'This month so far']];
+const ym = d => String(d).slice(0, 7), nextM = m => ym(addDays(m + '-01', 32));
+const mLab = d => new Date(ym(d) + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' });
+const mLong = d => new Date(ym(d) + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const bizLoad = () => { S.sec = S.sec || {}; return S.sec.biz = S.sec.biz || (async () => {
+  const tok = (await sb.auth.getSession()).data.session.access_token;
+  const [r, sp] = await Promise.all([
+    fetch(SALES_URL + '/functions/v1/org', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: '{}' }),
+    sb.from('org_spend').select('*').order('month')]);
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Could not load the numbers (' + r.status + ').'); }
+  if (sp.error) throw sp.error;
+  return { org: await r.json(), spend: sp.data || [] }; })(); };
+
+// Today: the daily agent brief. A scheduled run reads stores, sales, stock and ads each morning and saves what it found;
+// founders answer each item here. Nothing is changed on Meta, Shopify or Vinculum from this panel.
+const todayLoad = () => once('today', async () => { const { data, error } = await sb.rpc('home_today'); if (error) throw error; return data; });
+const TD_LINK = { stores: ['#stores', 'Open Stores'], integrations: ['#integrations', 'Open Integrations'], ads: [URLS['ads-control'], 'Open Ads Control'], sales: [URLS.sales, 'Open Sales'], production: [URLS.production, 'Open Production'] };
+const TD_TONE = { act: 'bad', watch: 'warn', good: 'ok' };
+const TD_DONE = { approved: 'Approved', declined: 'Not now', done: 'Done' };
+function todayPanel(T) {
+  const d = T && T.doc; if (!d || !Array.isArray(d.items)) return `<div class="card today"><h2>Today</h2><p class="mut tsum">The daily brief has not been written yet. It is written every morning from the stores, sales, stock and ads data.</p></div>`;
+  const marks = T.marks || {}, stale = d.updated && Date.now() - new Date(d.updated) > 30 * 3600e3;
+  const item = (x, m) => { const ln = TD_LINK[x.link], ext = ln && /^http/.test(ln[0] || '');
+    const btns = m ? `<span class="sm mut">${TD_DONE[m.state] || 'Done'}${m.by ? ' by ' + esc(m.by.split(' ')[0]) : ''}</span><button class="btn sm ghost" data-act="tdMark" data-id="${esc(x.id)}" data-state="">Undo</button>`
+      : (x.ask === 'approve' ? `<button class="btn sm pri" data-act="tdMark" data-id="${esc(x.id)}" data-state="approved">Approve</button><button class="btn sm" data-act="tdMark" data-id="${esc(x.id)}" data-state="declined">Not now</button>`
+        : x.level !== 'good' ? `<button class="btn sm" data-act="tdMark" data-id="${esc(x.id)}" data-state="done">Mark done</button>` : '')
+        + (ln && ln[0] ? `<a class="btn sm ghost" href="${ln[0]}"${ext ? ' target="_blank" rel="noopener"' : ''}>${ln[1]}</a>` : '');
+    return `<div class="tdi"><span class="pill ${TD_TONE[x.level] || ''}">${esc(x.area || '')}</span><div><b>${esc(x.title)}</b><p class="sm">${esc(x.detail || '')}</p>${
+      Array.isArray(x.facts) && x.facts.length ? `<div class="tfacts">${x.facts.map(f => `<span>${esc(f[0])}<b>${esc(f[1])}</b></span>`).join('')}</div>` : ''}${
+      x.action && !m ? `<p class="sm"><b style="font-size:inherit">Next:</b> ${esc(x.action)}</p>` : ''}</div><div class="tbtn">${btns}</div></div>`; };
+  const open = d.items.filter(x => x.level === 'act' && !marks[x.id]), watch = d.items.filter(x => x.level !== 'act' && x.level !== 'good' && !marks[x.id]), good = d.items.filter(x => x.level === 'good' && !marks[x.id]), handled = d.items.filter(x => marks[x.id]);
+  const need = open.length;
+  return `<div class="card today"><div class="row wrap"><h2 class="grow">Today</h2>${stale ? '<span class="pill warn">Not updated today</span>' : ''}<span class="sm mut">${need ? need + (need === 1 ? ' item needs' : ' items need') + ' you' : 'Nothing needs you'} · brief for ${d.day ? dm(d.day) : ''}${d.updated ? ', written ' + dt(d.updated) : ''}</span></div>
+    ${(d.summary || []).map(t => `<p class="tsum">${esc(t)}</p>`).join('')}
+    ${open.map(x => item(x)).join('')}
+    ${watch.length ? `<details${open.length ? '' : ' open'}><summary>Worth watching (${watch.length})</summary>${watch.map(x => item(x)).join('')}</details>` : ''}
+    ${good.length ? `<details><summary>Going well (${good.length})</summary>${good.map(x => item(x)).join('')}</details>` : ''}
+    ${handled.length ? `<details><summary>Handled (${handled.length})</summary>${handled.map(x => item(x, marks[x.id])).join('')}</details>` : ''}
+    ${(d.notes || []).length ? `<details><summary>How this is worked out</summary>${d.notes.map(t => `<p class="sm mut" style="margin:0 0 8px;max-width:78ch">${esc(t)}</p>`).join('')}</details>` : ''}</div>`;
+}
+
+VIEWS.business = async el => {
+  const b = S.biz = S.biz || { range: 'ytd' };
+  if (!b.data) el.innerHTML = '<h1>Business</h1><div class="sync">Loading revenue, spend and customers…</div>';
+  let D; try { D = await bizLoad(); } catch (e) { S.sec.biz = null; el.innerHTML = `<h1>Business</h1><div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
+  const TD = await todayLoad();
+  if (S.view !== 'business') return;
+  b.data = D; const O = D.org;
+  const cur = ym(today()), all = []; for (let m = '2026-01'; m <= cur; m = nextM(m)) all.push(m);
+  const months = b.range === 'm6' ? all.slice(-6) : b.range === 'm3' ? all.slice(-3) : b.range === 'p1' ? all.slice(-2, -1) : b.range === 'm1' ? all.slice(-1) : all.filter(m => m.slice(0, 4) === cur.slice(0, 4));
+  const inR = new Set(months), sum = (a, f) => a.reduce((t, x) => t + (+f(x) || 0), 0), share = (a, t) => t ? Math.round(100 * a / t) + '%' : '–';
+  const rev = O.revenue.filter(r => inR.has(r.m)), spend = D.spend.filter(s => inR.has(ym(s.month))), acq = (O.acquisition || []).filter(a => inR.has(a.m));
+  const net = sum(rev, r => r.net), booked = sum(rev, r => r.booked), keptN = sum(rev, r => r.kept_orders), spendT = sum(spend, s => s.amount_inr);
+  const hasCust = n0(O.heads_count) > 0 && (O.acquisition || []).length > 0;
+  const newC = sum(acq, a => a.new_customers), newNet = sum(acq, a => a.new_net), retNet = sum(acq, a => a.returning_net);
+  const life = O.lifetime || [], lifeC = sum(life, l => l.customers), ltv = lifeC ? sum(life, l => l.val) / lifeC : null, rep = lifeC ? sum(life, l => l.repeaters) / lifeC : null;
+  const cac = newC && spendT ? spendT / newC : null, mer = spendT ? net / spendT : null;
+  /* Spend that has not been entered makes every efficiency number look better than it is, so say what is missing. */
+  const gaps = BIZ_SPEND.map(ch => { const miss = months.filter(m => !spend.some(s => s.channel === ch && ym(s.month) === m));
+    return !miss.length ? null : miss.length === months.length ? ch + ': nothing entered' : ch + ': missing ' + (miss.length > 3 ? mLab(miss[0]) + ' to ' + mLab(miss[miss.length - 1]) : miss.map(mLab).join(', ')); }).filter(Boolean);
+  const partial = spend.filter(s => s.note && /only/i.test(s.note)).map(s => s.channel + ' ' + mLab(s.month) + ': ' + s.note);
+  const span = months.length === 1 ? mLong(months[0]) : mLab(months[0]) + ' to ' + mLab(months[months.length - 1]) + ' ' + months[months.length - 1].slice(0, 4);
+  const kpi = (label, big, sub, cls) => `<div class="card stk"><span class="sm mut">${label}</span><b class="${cls || ''}">${big}</b><span class="sm mut">${sub}</span></div>`;
+  const wait = 'Waiting for customer details from the bills';
+  const days = months.map(m => m + '-01'), byM = (rows, f, pick) => months.map(m => { const x = rows.filter(r => ym(r.m || r.month) === m && pick(r)); return x.length ? sum(x, f) : null; });
+  const intl = r => /^Online (USA|UAE|Asia|other)/.test(r.channel);
+  const revChart = vizCols('biz-rev', { days, money: true, lab: mLab, unit: 'Month', aria: 'Net revenue by month and channel', series: [
+    { name: 'Stores', cls: 's1', vals: byM(rev, r => r.net, r => r.channel === 'Stores') }, { name: 'Online India', cls: 's2', vals: byM(rev, r => r.net, r => r.channel === 'Online India') },
+    { name: 'International', cls: 's3', vals: byM(rev, r => r.net, intl) }] });
+  const spChart = spend.length ? vizCols('biz-sp', { days, money: true, lab: mLab, unit: 'Month', aria: 'Marketing spend by month and channel', none: 'Nothing entered',
+    series: BIZ_SPEND.map((ch, i) => ({ name: ch, cls: 's' + (i + 1), vals: byM(spend, s => s.amount_inr, s => s.channel === ch) })) }) : '<p class="empty">No spend entered for these months yet.</p>';
+  const chans = [...new Set(rev.map(r => r.channel))].sort((x, y) => sum(rev.filter(r => r.channel === y), r => r.net) - sum(rev.filter(r => r.channel === x), r => r.net));
+  const chRows = chans.map(ch => { const x = rev.filter(r => r.channel === ch), a = acq.filter(r => r.channel === ch), n = sum(x, r => r.net), k = sum(x, r => r.kept_orders), bk = sum(x, r => r.booked), nn = sum(a, r => r.new_net), rn = sum(a, r => r.returning_net);
+    return { ch, net: cr(n), booked: cr(bk), kept: share(n, bk), orders: num(k), aov: k ? inr(n / k) : '–', share: share(n, net), newc: hasCust ? num(sum(a, r => r.new_customers)) : '–', ret: hasCust && nn + rn ? share(rn, nn + rn) : '–' }; });
+  const mRows = months.slice().reverse().map(m => { const x = rev.filter(r => r.m === m), s = sum(spend.filter(r => ym(r.month) === m), r => r.amount_inr), n = sum(x, r => r.net), c = sum(acq.filter(r => r.m === m), r => r.new_customers);
+    return { m: mLong(m) + (m === cur ? ' so far' : ''), net: cr(n), booked: cr(sum(x, r => r.booked)), spend: s ? cr(s) : '–', mer: s ? (n / s).toFixed(1) + 'x' : '–', pct: s && n ? (100 * s / n).toFixed(1) + '%' : '–', newc: hasCust ? num(c) : '–', cac: hasCust && c && s ? inr(s / c) : '–' }; });
+  /* Customers grouped by the month of their first order. A window is shown only once the whole group has lived through it. */
+  const coh = {}; (O.cohorts || []).forEach(c => { const x = coh[c.m] = coh[c.m] || { m: c.m, customers: 0, v30: 0, v90: 0, v180: 0, v365: 0, repeaters: 0 }; ['customers', 'v30', 'v90', 'v180', 'v365', 'repeaters'].forEach(k => x[k] += n0(c[k])); });
+  const aged = (m, d) => addDays(nextM(m) + '-01', d) <= today();
+  const cohRows = Object.values(coh).sort((x, y) => x.m < y.m ? 1 : -1).map(c => ({ m: mLong(c.m), customers: num(c.customers), v30: aged(c.m, 30) ? inr(c.v30 / c.customers) : '–', v90: aged(c.m, 90) ? inr(c.v90 / c.customers) : '–',
+    v180: aged(c.m, 180) ? inr(c.v180 / c.customers) : '–', v365: aged(c.m, 365) ? inr(c.v365 / c.customers) : '–', rep: share(c.repeaters, c.customers) }));
+  const cov = (O.coverage || []), covTxt = cov.length && hasCust ? cov.slice().sort((x, y) => y.kept_orders - x.kept_orders).map(c => c.channel + ' ' + share(c.identified, c.kept_orders)).join(' · ') : '';
+  const stores = {}; (O.stores || []).filter(s => inR.has(s.m)).forEach(s => { const x = stores[s.code] = stores[s.code] || { code: s.code, net: 0, k: 0 }; x.net += n0(s.net); x.k += n0(s.kept_orders); });
+  const stNet = sum(Object.values(stores), s => s.net), stRows = Object.values(stores).sort((x, y) => y.net - x.net).map(s => ({ code: s.code || '–', net: cr(s.net), share: share(s.net, stNet), orders: num(s.k), aov: s.k ? inr(s.net / s.k) : '–' }));
+  const spRows = spend.slice().reverse().map(s => `<tr><td class="nw">${esc(mLong(s.month))}</td><td>${esc(s.channel)}${s.label ? ' · ' + esc(s.label) : ''}</td><td class="r">${inr(s.amount_inr)}</td><td>${s.source === 'auto' ? '<span class="pill">Synced</span>' : '<span class="pill ok">Entered</span>'}</td><td class="sm mut">${esc(s.note || '')}</td><td class="r"><button class="btn sm ghost" data-act="bizSpend" data-id="${s.id}">Edit</button></td></tr>`).join('');
+  el.innerHTML = `<div class="row wrap"><h1 class="grow">Business</h1><select aria-label="Period" style="width:auto" data-chg="bizRange">${opts(BIZ_RANGES.map(([id, name]) => ({ id, name })), b.range)}</select><button class="btn pri" data-act="bizSpend">Add spend</button></div>
+    <div class="sync">${esc(span)} · every channel, in rupees${O.as_of ? ' · sales as of ' + dm(O.as_of) + ', ' + hm(O.as_of) : ''} · founders only</div>
+    ${todayPanel(TD)}
+    <div class="grid g3">
+      ${kpi('Net revenue', cr(net), `Booked ${cr(booked)} · ${share(net, booked)} kept after cancels and returns`)}
+      ${kpi('Marketing spend', spendT ? cr(spendT) : '–', spendT && net ? (100 * spendT / net).toFixed(1) + '% of net revenue' : 'Nothing entered for these months')}
+      ${kpi('Revenue per ₹1 spent', mer ? mer.toFixed(1) + 'x' : '–', gaps.length ? 'Reads high until all spend is in' : 'Net revenue of every channel over all spend')}
+      ${kpi('New customers', hasCust ? num(newC) : '–', hasCust ? (cac ? inr(cac) + ' of spend for each one' : 'First order ever, any channel') : wait)}
+      ${kpi('Lifetime value', hasCust && ltv ? inr(ltv) : '–', hasCust && ltv ? 'Net revenue per customer so far' + (cac ? ' · ' + (ltv / cac).toFixed(1) + 'x the cost to win one' : '') : wait)}
+      ${kpi('Bought again', hasCust && rep != null ? Math.round(100 * rep) + '%' : '–', hasCust ? (newNet + retNet ? share(retNet, newNet + retNet) + ' of net revenue came from returning customers' : 'Customers with two or more orders') : wait)}
+    </div>
+    ${gaps.length || partial.length ? `<div class="card" style="margin-top:14px"><span class="pill warn">Spend is incomplete</span> <span class="sm">${esc(gaps.concat(partial).join(' · '))}</span></div>` : ''}
+    <div class="grid g2" style="margin-top:14px"><div class="card"><h2>Net revenue</h2>${revChart}</div><div class="card"><h2>Marketing spend</h2>${spChart}</div></div>
+    <div class="grp"><header><h2>By channel</h2></header>${tbl(chRows, [['ch', 'Channel'], ['net', 'Net revenue', 'r'], ['share', 'Share', 'r'], ['booked', 'Booked', 'r'], ['kept', 'Kept', 'r'], ['orders', 'Orders kept', 'r'], ['aov', 'Per order', 'r'], ['newc', 'New customers', 'r'], ['ret', 'From returning', 'r']])}</div>
+    <details class="fold" style="margin-top:14px"><summary>Month by month</summary><div>${tbl(mRows, [['m', 'Month'], ['net', 'Net revenue', 'r'], ['booked', 'Booked', 'r'], ['spend', 'Spend', 'r'], ['pct', 'Spend share', 'r'], ['mer', 'Per ₹1 spent', 'r'], ['newc', 'New customers', 'r'], ['cac', 'Spend per new customer', 'r']])}</div></details>
+    <details class="fold"><summary>Customers and lifetime value</summary><div>${hasCust ? `<p class="sm mut">Customers grouped by the month of their first order, and what each one has spent since. A person is matched across stores and online by phone number.${covTxt ? ' Orders with a usable number: ' + esc(covTxt) + '.' : ''}</p>
+      ${tbl(cohRows, [['m', 'First order in'], ['customers', 'Customers', 'r'], ['v30', 'In 30 days', 'r'], ['v90', 'In 90 days', 'r'], ['v180', 'In 180 days', 'r'], ['v365', 'In a year', 'r'], ['rep', 'Bought again', 'r']])}` : `<p class="empty">Customer details have not been pulled from the bills yet. New customers, repeat rate and lifetime value fill in once they are.</p>`}</div></details>
+    <details class="fold"><summary>Stores</summary><div>${tbl(stRows, [['code', 'Store'], ['net', 'Net revenue', 'r'], ['share', 'Share of stores', 'r'], ['orders', 'Bills kept', 'r'], ['aov', 'Per bill', 'r']])}</div></details>
+    <details class="fold"><summary>Spend entries</summary><div><div class="tw"><table><thead><tr><th>Month</th><th>Channel</th><th class="r">Amount</th><th>Source</th><th>Note</th><th></th></tr></thead><tbody>${spRows || '<tr><td colspan="6" class="empty">Nothing entered for these months</td></tr>'}</tbody></table></div></div></details>
+    <p class="sm mut" style="margin-top:14px">Net revenue counts orders that were kept, after discounts. Booked counts every order placed, after discounts. Recent orders can still be returned, so the latest month settles lower. Warehouse and bulk orders are left out. US dollars at ₹${esc(O.fx && O.fx.USD)} and dirhams at ₹${esc(O.fx && O.fx.AED)}.</p>`;
+};
+Object.assign(WIN, { 'Add spend': 'Complete the picture' });
+
 VIEWS.activity = el => {
   el.innerHTML = `<div class="head"><div class="grow"><h1>Activity</h1><div class="sync">Tasks across the team and who is using which app. Founders and admins only.</div></div></div><div id="ov-team"></div><div id="ov-usage"></div>`;
   const put = (id, html) => { const s = document.getElementById(id); if (s && html) s.innerHTML = html; };
@@ -1273,6 +1393,22 @@ function teamMembersModal(id) {
 
 /* ---------- actions ---------- */
 const A = {
+  tdMark: async el => { const id = el.dataset.id, state = el.dataset.state || null, T = await todayLoad(), x = T && T.doc && (T.doc.items || []).find(i => i.id === id);
+    el.disabled = true; const { error } = await sb.rpc('home_today_mark', { p_item: id, p_state: state, p_title: x ? x.title : null }); if (fail(error)) { el.disabled = false; return; }
+    if (T) { T.marks = T.marks || {}; if (state) T.marks[id] = { state, by: me && me.full_name, at: new Date().toISOString() }; else delete T.marks[id]; }
+    toast(state ? TD_DONE[state] : 'Reopened'); render(); },
+  bizSpend: el => { const row = el.dataset.id ? ((S.biz && S.biz.data && S.biz.data.spend) || []).find(s => s.id === el.dataset.id) : null;
+    modal(row ? 'Edit spend' : 'Add spend', `<div class="row wrap"><div class="grow"><label>Month</label><input type="month" name="month" required min="2026-01" max="${ym(today())}" value="${row ? ym(row.month) : ym(today())}"></div>
+      <div class="grow"><label>Channel</label><select name="channel" required>${opts(BIZ_SPEND.map(c => ({ id: c, name: c })), row ? row.channel : 'Google Ads')}</select></div></div>
+      <label>What it was for (optional)</label><input name="label" maxlength="60" placeholder="Netcore, influencer shoot, agency fee" value="${row ? esc(row.label) : ''}">
+      <label>Amount in rupees for the whole month</label><input name="amount" type="number" min="0" step="1" required value="${row ? Math.round(row.amount_inr) : ''}">
+      <label>Note (optional)</label><input name="note" maxlength="200" value="${row ? esc(row.note || '') : ''}">`,
+      async fd => { const v = { month: fd.get('month') + '-01', channel: fd.get('channel'), label: (fd.get('label') || '').trim(), amount_inr: Number(fd.get('amount')), source: 'manual', note: (fd.get('note') || '').trim() || null, updated_by: uid, updated_at: new Date().toISOString() };
+        if (!(v.amount_inr >= 0)) throw new Error('Enter the amount.');
+        const q = row ? sb.from('org_spend').update(v).eq('id', row.id) : sb.from('org_spend').upsert(v, { onConflict: 'month,channel,label' });
+        const { error } = await q; if (error) throw error; S.sec.biz = null; toast('Spend saved'); render(); },
+      { extra: row ? `<button type="button" class="btn ghost bad" data-act="bizSpendDel" data-id="${row.id}">Delete</button>` : '' }); },
+  bizSpendDel: async el => { if (!confirm('Delete this spend entry?')) return; const { error } = await sb.from('org_spend').delete().eq('id', el.dataset.id); if (fail(error)) return; closeModal(); S.sec.biz = null; toast('Deleted'); render(); },
   go: el => { location.hash = '#' + el.dataset.v; },
   more: el => { const m = $('#more'); m.hidden = !m.hidden; el.setAttribute('aria-expanded', String(!m.hidden)); },
   refresh: async () => { toast('Refreshing…'); S.sec = {}; await loadBase(); renderShell(); render(); loadNums().catch(() => {}); },
@@ -1330,6 +1466,7 @@ const A = {
         const { error } = await sb.auth.updateUser({ password: f.get('p1') }); if (error) throw error; toast('Password changed'); }, { ok: 'Change password' }),
 };
 const C = {
+  bizRange: el => { S.biz = S.biz || {}; S.biz.range = el.value; render(); },
   setDash: async el => { const q = el.checked ? sb.from('dash_access').insert({ user_id: el.dataset.id, dashboard: el.dataset.dash, level: 'view', granted_by: uid }) : sb.from('dash_access').delete().eq('user_id', el.dataset.id).eq('dashboard', el.dataset.dash);
     const { error } = await q; if (fail(error)) { el.checked = !el.checked; return; } toast(el.checked ? 'Dashboard access given' : 'Dashboard access removed'); },
   setAI: async el => { const { error } = await sb.from('profiles').update({ ai_access: el.checked }).eq('id', el.dataset.id); if (fail(error)) { el.checked = !el.checked; return; } toast(el.checked ? 'Assistant allowed' : 'Assistant turned off'); },
