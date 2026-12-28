@@ -966,7 +966,7 @@ const ST_FIELDS = ST_GROUPS.flatMap(g => g[1]);
 const ST_CATS = [['apparel', 'Total sale'], ['jewellery', 'Jewellery'], ['bags', 'Bags'], ['footwear', 'Footwear']];   // the first line is the store's headline sale and already includes the other three
 const ST_TARGETS = [['apparel', 'Total sale for the month (₹)'], ['jewellery', 'Jewellery sale for the month (₹)'], ['bags', 'Bags sale for the month (₹)'], ['footwear', 'Footwear sale for the month (₹)'], ['aov', 'Average order value (₹)'], ['conversion', 'Conversion (%)'], ['reviews', 'Reviews for the month']];
 const ST_MTD = ['apparel', 'jewellery', 'bags', 'footwear', 'invoice', 'order', 'reviews'];           // running totals a store may state itself
-const ST_SHORT = { BBN: 'Bangalore JP', BSA: 'Bangalore Standalone', CDG: 'Chandigarh Elante', JWD: 'Jio World', SPN: 'Kala Ghoda', NDM: 'Mall of India', MSM: 'DLF Saket', MPM: 'DLF Promenade', MSP: 'DLF Summit Plaza', MMM: 'Lower Parel' };
+const ST_SHORT = { BBN: 'Bangalore Lavelle', BSA: 'Bangalore Jayanagar', CDG: 'Chandigarh Elante', JWD: 'Jio World', SPN: 'Kala Ghoda', NDM: 'Mall of India', MSM: 'DLF Saket', MPM: 'DLF Promenade', MSP: 'DLF Summit Plaza', MMM: 'Lower Parel' };
 const stName = s => ST_SHORT[s.code] || ((/\(([^)]+)\)/.exec(s.name) || [, s.name])[1].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
 const n0 = x => Number(x) || 0;
 const stSale = v => n0(v.apparel);
@@ -1035,7 +1035,7 @@ function stParse(text, storeCode) {
   return out;
 }
 /* How stores name themselves in their messages, matched to the store code. */
-const ST_KEYS = [['jayanagar', 'BBN'], ['jp nagar', 'BBN'], ['lavelle', 'BSA'], ['bangalore', 'BSA'], ['banglore', 'BSA'], ['lucknow', 'LKN'], ['mall of india', 'NDM'], ['noida', 'NDM'], ['juhu', 'JUH'], ['chennai', 'CHN'], ['hyderabad', 'HHD'], ['kala ghoda', 'SPN'], ['kalaghoda', 'SPN'], ['jaipur', 'JAI'], ['promenade', 'MPM'], ['raipur', 'RPR'], ['chattapur', 'MCS'], ['chhatarpur', 'MCS'], ['chattarpur', 'MCS'], ['lower parel', 'MMM'], ['ahmedabad', 'AHM'], ['chandigarh', 'CDG'], ['elante', 'CDG'], ['jio', 'JWD'], ['greater kailash', 'GGK'], ['gk', 'GGK'], ['mohali', 'MOH'], ['south ex', 'STX'], ['khan market', 'MKM'], ['kemps', 'KMP'], ['gurgaon', 'GGN'], ['summit', 'MSP'], ['kolkata', 'KKL'], ['ballard', 'BEM'], ['ludhiana', 'LDH'], ['saket', 'MSM']];
+const ST_KEYS = [['jayanagar', 'BSA'], ['stand alone', 'BSA'], ['standalone', 'BSA'], ['lavelle', 'BBN'], ['bangalore', 'BBN'], ['banglore', 'BBN'], ['lucknow', 'LKN'], ['mall of india', 'NDM'], ['noida', 'NDM'], ['juhu', 'JUH'], ['chennai', 'CHN'], ['hyderabad', 'HHD'], ['kala ghoda', 'SPN'], ['kalaghoda', 'SPN'], ['jaipur', 'JAI'], ['promenade', 'MPM'], ['raipur', 'RPR'], ['chattapur', 'MCS'], ['chhatarpur', 'MCS'], ['chattarpur', 'MCS'], ['lower parel', 'MMM'], ['ahmedabad', 'AHM'], ['chandigarh', 'CDG'], ['elante', 'CDG'], ['jio', 'JWD'], ['greater kailash', 'GGK'], ['gk', 'GGK'], ['mohali', 'MOH'], ['south ex', 'STX'], ['khan market', 'MKM'], ['kemps', 'KMP'], ['gurgaon', 'GGN'], ['summit', 'MSP'], ['kolkata', 'KKL'], ['ballard', 'BEM'], ['ludhiana', 'LDH'], ['saket', 'MSM']];
 const stMatchStore = (name, stores) => { const q = ' ' + String(name || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() + ' '; if (!q.trim()) return null;
   const k = ST_KEYS.find(([w]) => q.includes(' ' + w + ' ') || (w.length > 3 && q.includes(w))); return k ? stores.find(s => s.code === k[1]) || null : stores.find(s => q.includes(' ' + s.code.toLowerCase() + ' ')) || null; };
 
