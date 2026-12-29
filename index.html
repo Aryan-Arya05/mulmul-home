@@ -490,7 +490,7 @@ function closeModal() { const o = $('#ov'); if (o) o.remove(); modalSubmit = nul
 /* The apps, in display order. `load` returns {num, cls, lbl, sub} for the app's headline number, or null when this person
    has no access (the app is then left out). If a number cannot be fetched the app still shows, without a number. */
 const APP_DESC = { threads: 'Chat, tasks, meetings, notes and files for the whole team.', 'ads-control': 'Meta ads against real stock, the ad product scorer and audience segments.',
-  sales: 'Sales, replenishment, inwards and stock aging.', production: 'Factory planning and tracking, step by step.', attendance: 'Punch in and out, leave and shifts for store teams.',
+  sales: 'Sales, replenishment, inwards and stock aging.', production: 'Factory planning and tracking, step by step.', manufacturing: 'Fabric lots, purchase and job work orders, receipts and debit notes.', attendance: 'Punch in and out, leave and shifts for store teams.',
   stock: 'Search or scan a tag to see stock at every location.' };
 const APPS = [
   { key: 'threads', name: 'Threads', url: 'https://threads.mulmul.co/', load: async () => {
@@ -522,6 +522,14 @@ const APPS = [
         sb.from('prod_styles').select('id', { count: 'exact', head: true }).eq('status', 'active')]);
       if (late.error) throw late.error;
       return { raw: late.count, styles: live.error ? 0 : live.count, num: num(late.count), cls: late.count ? 'bad' : 'ok', lbl: late.count === 1 ? 'late step' : 'late steps', sub: live.error ? '' : num(live.count) + (live.count === 1 ? ' style' : ' styles') + ' in production' };
+    } },
+  { key: 'manufacturing', name: 'Manufacturing', url: 'https://home.mulmul.co/manufacturing/', load: async () => {
+      const mm = await sb.rpc('mfg_me'); if (mm.error) throw mm.error; if (!mm.data) return null;
+      const cnt = (t, col, v) => sb.from(t).select('id', { count: 'exact', head: true }).eq(col, v);
+      const [o, g, d, lots] = await Promise.all([cnt('mfg_orders', 'status', 'pending'), cnt('mfg_grns', 'status', 'pending'), cnt('mfg_debit_notes', 'status', 'pending'), cnt('mfg_lots', 'status', 'open')]);
+      if (o.error) throw o.error;
+      const n = (o.count || 0) + (g.count || 0) + (d.count || 0);
+      return { raw: n, num: num(n), lbl: 'waiting for approval', sub: lots.error ? '' : num(lots.count) + (lots.count === 1 ? ' open lot' : ' open lots') };
     } },
   { key: 'attendance', name: 'Attendance', url: 'https://attendance.mulmul.co/', load: async () => {
       const r = await sb.rpc('att_me'); if (r.error || !r.data) return null;          // not set up for attendance: no tile
@@ -599,11 +607,12 @@ const ICO = {
   sales: '<path d="M4 20h16M7 16v-5M12 16V6M17 16V9"/>',
   production: '<path d="M7 4h10M7 20h10M9 4v16M15 4v16M9 9h6M9 14h6"/>',
   attendance: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  manufacturing: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12l2 2 4-4M9 17h6"/>',
   stock: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
 };
 const ico = (k, cls) => `<svg ${cls ? `class="${cls}" ` : ''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const NAV = () => [['overview', 'Overview'], ['dashboards', 'Apps']].concat(admin || S.stStores ? [['stores', 'Stores']] : [], [['people', 'People']]).concat(admin ? [['activity', 'Activity'], ['admin', 'Admin'], ['integrations', 'Integrations']] : []);
-const DASH_KEYS = ['ads-control', 'sales', 'production'];                 // these become sections of this app; for now they open their own pages
+const DASH_KEYS = ['ads-control', 'sales', 'production', 'manufacturing'];                 // these become sections of this app; for now they open their own pages
 const navBtn = ([k, l]) => `<button class="nav ${S.view === k ? 'on' : ''}" data-act="go" data-v="${k}">${ico(k)}<span>${l}</span></button>`;
 /* The menu is in labelled groups that fold. Which groups are open is remembered on this device. */
 const navOpen = k => { try { const m = JSON.parse(localStorage.getItem('mm_nav') || '{}'); return k in m ? m[k] : null; } catch (e) { return null; } };
@@ -881,7 +890,7 @@ VIEWS.activity = el => {
       <div><h3>Tasks by person</h3>${tbl(o.by_person || [], [['name', 'Person'], ['open', 'Open', 'r'], ['overdue', 'Overdue', 'r'], ['done_7d', 'Done 7d', 'r']])}</div>
       <div><h3>Most active channels</h3>${tbl(o.channels || [], [['name', 'Channel'], ['messages_7d', 'Messages 7d', 'r']])}</div></div></div>`); });
   DATA.usage().then(u => { if (!u) return;
-    const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', attendance: 'Attendance' };
+    const APP_NAME = { home: 'Home', threads: 'Threads', 'ads-control': 'Ads Control', sales: 'Sales', production: 'Production', manufacturing: 'Manufacturing', attendance: 'Attendance' };
     const when = ts => ts ? ago(ts) + ' ago' : '–', seen = new Set(u.apps.map(a => a.app));
     const apps = u.apps.concat(Object.keys(APP_NAME).filter(k => !seen.has(k)).map(k => ({ app: k, people_7d: 0, people: 0, opens_7d: 0 })));
     const stores = u.stores.filter(s => s.store !== 'NONE').length;
@@ -921,7 +930,7 @@ VIEWS.people = el => {
 };
 
 /* ---------- admin (founders and admins): people and access, teams, settings, audit log ---------- */
-const DASH = [['ads-control', 'Ads Control'], ['sales', 'Sales & Replenishment'], ['production', 'Production']];
+const DASH = [['ads-control', 'Ads Control'], ['sales', 'Sales & Replenishment'], ['production', 'Production'], ['manufacturing', 'Manufacturing']];
 VIEWS.admin = async el => {
   if (!admin) { location.hash = '#overview'; return; }
   await loadBase();

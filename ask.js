@@ -30,7 +30,7 @@
     '@media (max-width:860px){.mmask-fab{right:14px;bottom:var(--mmask-bm,var(--mmask-b,20px));height:48px}.mmask-pane{right:0;left:0;bottom:0;width:auto;max-width:none;height:86vh;border-radius:18px 18px 0 0}}' +
     '@media print{.mmask-fab,.mmask-pane{display:none}}';
 
-  var sb = null, hist = [], fab = null, pane = null, busy = false, gen = 0;
+  var sb = null, hist = [], fab = null, pane = null, busy = false, gen = 0, cfg = {};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function md(t) {                                          // minimal markdown: **bold**, bullets, paragraphs
     var lines = esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n'), out = '', li = false;
@@ -41,7 +41,7 @@
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function token() { return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('Sign in again to ask a question.'); return s.access_token; }); }
-  function call(body) { return token().then(function (t) { return fetch(DASH, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); }); }
+  function call(body) { return token().then(function (t) { return fetch(cfg.endpoint || DASH, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); }); }
 
   /* The button can be dragged anywhere on the screen edge so it never sits on top of what someone is doing.
      On release it snaps to the nearer side; where it was left is remembered on this device. */
@@ -85,9 +85,9 @@
     if (o.bottom != null) fab.style.setProperty('--mmask-b', o.bottom + 'px');
     if (o.bottomMobile != null) fab.style.setProperty('--mmask-bm', 'calc(' + o.bottomMobile + 'px + env(safe-area-inset-bottom))');
     pane = el('section', 'mmask-pane'); pane.hidden = true; pane.setAttribute('aria-label', BOT);
-    pane.innerHTML = '<div class="mmask-head"><div><b>' + esc(BOT) + '</b><span>Mulmul’s own assistant, on live sales and stock</span></div><button type="button" class="mmask-x" aria-label="Close">✕</button></div>' +
-      '<div class="mmask-log"><div class="mmask-a">Namaste! I’m Mulmul’s own assistant. Ask me about our sales, stock, stores or replenishment. A data answer takes 20 to 60 seconds.</div>' +
-      '<div class="mmask-sug">' + SUGG.map(function (q) { return '<button type="button">' + esc(q) + '</button>'; }).join('') + '</div></div>' +
+    pane.innerHTML = '<div class="mmask-head"><div><b>' + esc(BOT) + '</b><span>' + esc(cfg.sub || 'Mulmul’s own assistant, on live sales and stock') + '</span></div><button type="button" class="mmask-x" aria-label="Close">✕</button></div>' +
+      '<div class="mmask-log"><div class="mmask-a">' + esc(cfg.hello || 'Namaste! I’m Mulmul’s own assistant. Ask me about our sales, stock, stores or replenishment. A data answer takes 20 to 60 seconds.') + '</div>' +
+      '<div class="mmask-sug">' + (cfg.suggestions || SUGG).map(function (q) { return '<button type="button">' + esc(q) + '</button>'; }).join('') + '</div></div>' +
       '<form class="mmask-form"><input placeholder="Type a question" autocomplete="off" aria-label="Your question"><button>Ask</button></form>';
     document.body.appendChild(fab); document.body.appendChild(pane);
     draggable(fab, function () { show(true); });
@@ -102,8 +102,8 @@
     var sug = pane.querySelector('.mmask-sug'); if (sug) sug.remove();
     var q = el('div', 'mmask-q', question), a = el('div', 'mmask-a wait', 'Checking the data…');
     log.appendChild(q); log.appendChild(a); log.scrollTop = log.scrollHeight; inp.value = ''; busy = true; go.disabled = true;
-    call({ op: 'ask', payload: { question: question, history: hist.slice(-4) } }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw new Error('You do not have access to sales data. Ask an admin for Sales access.');
+    call(cfg.endpoint ? { question: question, history: hist.slice(-4) } : { op: 'ask', payload: { question: question, history: hist.slice(-4) } }).then(function (r) {
+      if (!cfg.endpoint && (r.status === 401 || r.status === 403)) throw new Error('You do not have access to sales data. Ask an admin for Sales access.');
       return r.json();
     }).then(function (d) {
       if (d.error) throw new Error(d.error);
@@ -119,9 +119,11 @@
 
   function unmount() { gen++; if (fab) fab.remove(); if (pane) pane.remove(); fab = pane = null; hist = []; busy = false; document.removeEventListener('keydown', onKey); }
   /* o.sb: the app's Supabase client. o.allowed: true skips the access check (the app already knows).
-     o.bottom / o.bottomMobile: pixels to lift the button above a fixed bar at the bottom of the page. */
+     o.bottom / o.bottomMobile: pixels to lift the button above a fixed bar at the bottom of the page.
+     An app with its own data can point the same panel at its own assistant: o.endpoint (takes { question, history },
+     answers { answer } or { error }), with o.sub, o.hello and o.suggestions for the words shown. */
   function mount(o) {
-    o = o || {}; if (!o.sb || fab) return; sb = o.sb; var mine = ++gen;
+    o = o || {}; if (!o.sb || fab) return; sb = o.sb; cfg = o; var mine = ++gen;
     var ready = function () { if (mine === gen && !fab) build(o); };
     if (o.allowed === true) return ready();
     call({ op: 'whoami' }).then(function (r) { if (r.ok) ready(); }).catch(function () {});
