@@ -26,6 +26,8 @@ received notes, vendor invoices and debit notes, each signed off by an approver,
 - `manufacturing/db/002_stock.sql`: stores and the stock ledger. Approved receipts put goods into a store, an approved
   JWO or MO moves its material out to the job worker or the floor, and transfers, write-offs, counts and returns are
   recorded by hand by people with the Stock right.
+- `manufacturing/db/003_stock_approval_reports.sql`: optional approval for stock changes made by hand, and saved
+  reports for the report builder.
 - `manufacturing/db/mfg-ask.ts`: the Supabase function behind the Ask button on that app.
 
 Who can open it is ticked in Admin here; what each person can do is set in the app's own Settings.
