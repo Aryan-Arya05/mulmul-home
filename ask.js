@@ -10,7 +10,7 @@
   var SUGG = ['Which styles should we replenish first, and how many pieces?', 'Which styles are selling faster this week than last week?',
     'Which stores are over-stocked against their sales?', 'What sold through fastest in the last 30 days and is it still available?'];
   var CSS = '.mmask-fab{position:fixed;right:20px;bottom:var(--mmask-b,20px);z-index:900;display:flex;align-items:center;gap:8px;height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:var(--accent,#2b3bb8);color:var(--on-accent,#fff);font:inherit;font-weight:650;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(10,12,28,.28)}' +
-    '.mmask-fab svg{width:22px;height:22px}.mmask-fab[hidden],.mmask-pane[hidden]{display:none}' +
+    '.mmask-fab{touch-action:none;user-select:none;-webkit-user-select:none}.mmask-fab.drag{cursor:grabbing;transition:none}.mmask-fab svg{width:22px;height:22px;pointer-events:none}.mmask-fab[hidden],.mmask-pane[hidden]{display:none}' +
     '.mmask-pane{position:fixed;right:20px;bottom:20px;z-index:901;width:420px;max-width:calc(100vw - 24px);height:min(640px,calc(100vh - 40px));display:flex;flex-direction:column;background:var(--mm-solid,var(--bg,#fff));color:var(--ink,#15182d);border:1px solid var(--line,rgba(21,24,45,.12));border-radius:18px;box-shadow:0 18px 50px rgba(10,12,28,.38);overflow:hidden;font-size:14px;text-align:left}' +
     '.mmask-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--line,rgba(21,24,45,.12))}' +
     '.mmask-head div{flex:1;min-width:0}.mmask-head b{font-size:16px}.mmask-head span{display:block;font-size:12px;color:var(--mute,#4f5468);font-weight:400}' +
@@ -43,6 +43,39 @@
   function token() { return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('Sign in again to ask a question.'); return s.access_token; }); }
   function call(body) { return token().then(function (t) { return fetch(DASH, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); }); }
 
+  /* The button can be dragged anywhere on the screen edge so it never sits on top of what someone is doing.
+     On release it snaps to the nearer side; where it was left is remembered on this device. */
+  var POS_KEY = 'mm_ask_pos';
+  function place(b, pos) {
+    var h = b.offsetHeight || 52, y = Math.max(8, Math.min(pos.y, window.innerHeight - h - 8));
+    b.style.top = 'auto'; b.style.bottom = y + 'px';
+    b.style.left = pos.side === 'l' ? '14px' : 'auto'; b.style.right = pos.side === 'l' ? 'auto' : '14px';
+  }
+  function draggable(b, onTap) {
+    var saved = null, start = null, moved = false;
+    try { saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
+    if (saved && typeof saved.y === 'number') place(b, saved);
+    window.addEventListener('resize', function () { if (saved && b.isConnected) place(b, saved); });
+    b.addEventListener('pointerdown', function (e) { if (e.button) return; var r = b.getBoundingClientRect(); start = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top }; moved = false; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+    b.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      if (!moved && Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) < 8) return;
+      moved = true; b.classList.add('drag');
+      var w = b.offsetWidth, h = b.offsetHeight;
+      b.style.right = 'auto'; b.style.bottom = 'auto';
+      b.style.left = Math.max(4, Math.min(e.clientX - start.dx, window.innerWidth - w - 4)) + 'px';
+      b.style.top = Math.max(4, Math.min(e.clientY - start.dy, window.innerHeight - h - 4)) + 'px';
+    });
+    var end = function () {
+      if (!start) return; start = null; b.classList.remove('drag');
+      if (!moved) return;
+      var r = b.getBoundingClientRect();
+      saved = { side: r.left + r.width / 2 < window.innerWidth / 2 ? 'l' : 'r', y: Math.round(window.innerHeight - r.bottom) };
+      place(b, saved); try { localStorage.setItem(POS_KEY, JSON.stringify(saved)); } catch (x) {}
+    };
+    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+    b.addEventListener('click', function (e) { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } onTap(); });
+  }
   function show(on) { pane.hidden = !on; fab.hidden = on; if (on) pane.querySelector('input').focus(); }
   function onKey(e) { if (e.key === 'Escape' && pane && !pane.hidden) show(false); }
   function build(o) {
@@ -57,7 +90,7 @@
       '<div class="mmask-sug">' + SUGG.map(function (q) { return '<button type="button">' + esc(q) + '</button>'; }).join('') + '</div></div>' +
       '<form class="mmask-form"><input placeholder="Type a question" autocomplete="off" aria-label="Your question"><button>Ask</button></form>';
     document.body.appendChild(fab); document.body.appendChild(pane);
-    fab.onclick = function () { show(true); };
+    draggable(fab, function () { show(true); });
     pane.querySelector('.mmask-x').onclick = function () { show(false); };
     pane.querySelector('.mmask-sug').onclick = function (e) { var b = e.target.closest('button'); if (b) { pane.querySelector('input').value = b.textContent; send(); } };
     pane.querySelector('form').onsubmit = function (e) { e.preventDefault(); send(); };
@@ -93,5 +126,5 @@
     if (o.allowed === true) return ready();
     call({ op: 'whoami' }).then(function (r) { if (r.ok) ready(); }).catch(function () {});
   }
-  window.MulmulAsk = { mount: mount, unmount: unmount, name: BOT };
+  window.MulmulAsk = { mount: mount, unmount: unmount, draggable: draggable, name: BOT };
 })();
