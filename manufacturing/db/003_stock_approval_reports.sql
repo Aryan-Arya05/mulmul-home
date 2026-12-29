@@ -104,3 +104,7 @@ create trigger mfg_reports_touch before update on public.mfg_reports for each ro
 -- debit note by itself, and a closed PO can be reopened. Done by patching the two functions in place:
 --   private.mfg_grn_approved(): the debit note is raised only when o.doc_type <> 'po'.
 --   private.mfg_guard_order():  ('closed','approved') is allowed for doc_type 'po' only.
+
+-- 005 (applied as mfg_colour_on_receipts_and_stock): one order line can come back in several colours. Adds color to
+-- mfg_grn_lines (one row per colour, unique per receipt + line + colour), mfg_order_lines and mfg_stock_moves; the stock
+-- balance view groups by colour; issues, receipts, write-offs and transfers carry it.
