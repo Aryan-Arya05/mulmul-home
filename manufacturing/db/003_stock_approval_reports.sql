@@ -108,3 +108,6 @@ create trigger mfg_reports_touch before update on public.mfg_reports for each ro
 -- 005 (applied as mfg_colour_on_receipts_and_stock): one order line can come back in several colours. Adds color to
 -- mfg_grn_lines (one row per colour, unique per receipt + line + colour), mfg_order_lines and mfg_stock_moves; the stock
 -- balance view groups by colour; issues, receipts, write-offs and transfers carry it.
+
+-- 006 (applied as mfg_gate_entry_and_po_receipt_limit): mfg_grns.gate_entry_no, and private.mfg_grn_limit(), a trigger that
+-- stops receipts against a purchase order adding up to more than was ordered (checked on send for approval and on approval).
