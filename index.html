@@ -1219,7 +1219,10 @@ VIEWS.integrations = async el => {
   const line = (label, ts, staleAfter, extra) => { const bad = ts == null || hrs(ts) > staleAfter;
     return { bad, html: `<tr><td>${esc(label)}</td><td class="nw">${ts ? ago(ts) + ' ago' : '–'}</td><td><span class="pill ${bad ? 'bad' : 'ok'}">${ts == null ? 'No data' : bad ? 'Stale' : 'Healthy'}</span></td><td class="sm mut">${esc(extra || '')}</td></tr>` }; };
   const job = (k, label, staleAfter) => { const j = J[k]; if (!jobs) return { bad: true, html: `<tr><td>${esc(label)}</td><td>–</td><td><span class="pill">Not readable</span></td><td class="sm mut">Needs Sales access</td></tr>` };
-    const l = line(label, j && j.last_run, staleAfter, j ? j.detail : 'Never ran'); if (j && j.status !== 'ok' && j.status !== 'done') { l.bad = true; l.html = l.html.replace(/<span class="pill [a-z]*">[^<]*<\/span>/, `<span class="pill bad">${esc(j.status)}</span>`); } return l; };
+    const l = line(label, j && j.last_run, staleAfter, j ? j.detail : 'Never ran'); const pill = (cls, t) => { l.html = l.html.replace(/<span class="pill [a-z]*">[^<]*<\/span>/, `<span class="pill ${cls}">${esc(t)}</span>`); };
+    // A feed that is mid-run is healthy; it only needs attention if it has been "running" for over 30 minutes (a pull takes about 5).
+    if (j && j.status === 'running') { if (hrs(j.last_run) > 0.5) { l.bad = true; pill('bad', 'Stuck'); } else if (!l.bad) pill('ok', 'Updating now'); }
+    else if (j && j.status !== 'ok' && j.status !== 'done') { l.bad = true; pill('bad', j.status); } return l; };
   const card = (name, what, lines, note) => { const bad = lines.some(l => l.bad);
     return `<div class="card"><div class="row"><h3 class="grow" style="margin:0">${esc(name)}</h3><span class="pill ${bad ? 'bad' : 'ok'}">${bad ? 'Needs attention' : 'Healthy'}</span></div>
       <p class="sm mut" style="margin:4px 0 10px">${esc(what)}</p>
