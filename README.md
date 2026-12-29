@@ -12,3 +12,18 @@ Single static page (`index.html`), hosted on GitHub Pages. Sign-in uses the Mulm
 through the same calls the apps themselves make, and People and Admin write under the same Threads database rules,
 so nobody can see or change anything here that their account could not already see or change.
 The Sales numbers come through the Sales gateway, which only answers approved web addresses.
+
+## Manufacturing (`/manufacturing/`)
+
+A separate app served from this repo at https://home.mulmul.co/manufacturing/. It follows a fabric lot stage by stage
+(fabric, dyeing, embroidery, cutting, stitching): purchase orders, job work orders and manufacturing orders, goods
+received notes, vendor invoices and debit notes, each signed off by an approver.
+
+- `manufacturing/index.html`: the whole app, one static page in the shared look.
+- `manufacturing/db/001_schema.sql`: its tables and rules (`mfg_` tables in the Mulmul Threads database). Styles,
+  collections and vendors are shared with Production. The rules that matter (who can approve, what locks after
+  approval, the debit note raised when a final receipt is short) are enforced in the database, not only on the page.
+- `manufacturing/db/mfg-ask.ts`: the Supabase function behind the Ask button on that app.
+
+Who can open it is ticked in Admin here; what each person can do is set in the app's own Settings.
+`ask.js` takes an `endpoint` so an app with its own data can point the shared Ask panel at its own assistant.

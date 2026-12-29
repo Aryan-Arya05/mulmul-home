@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<!-- data-app is "production" on purpose: the shared theme styles this app exactly like Production. -->
+<html lang="en" data-app="production">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f5">
+<title>Mulmul Manufacturing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Light or dark, if this person chose one with the Theme button; otherwise the page follows the device. */
+(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+/* Theme button: Auto follows the device; Light and Dark are remembered on this device. */
+function themeNow(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}return t==="light"||t==="dark"?t:"auto"}
+function themeName(){return {auto:"Auto",light:"Light",dark:"Dark"}[themeNow()]}
+function nextTheme(){var o=["auto","light","dark"],n=o[(o.indexOf(themeNow())+1)%3];try{if(n==="auto")localStorage.removeItem("theme");else localStorage.setItem("theme",n)}catch(e){}location.reload()}
+</script>
+<style>
+/* The standard look shared with Ads Control, Sales and Threads: charcoal on warm neutrals, Poppins, sand marker. */
+:root{--bg:#f5f5f5;--card:#ffffff;--ink:#282828;--mute:#6b6b6b;--line:#dfdfdf;--line2:#ececec;--soft:#f5f1ec;--hover:#faf8f5;--accent:#282828;--accent-d:#000000;--accent-soft:#ece7e0;--accent-line:#d8cdbf;--on-accent:#ffffff;
+--rail:#282828;--rail-fg:#ffffff;--rail-muted:#c9c9c9;--rail-on:#3d3d3d;--mark:#e9dcc8;--dot:#dcd6cc;
+--ok:#12734a;--ok-soft:#dff3e8;--warn:#8a5a00;--warn-soft:#fbefd2;--bad:#a8281f;--bad-soft:#fbe2df;--info:#2c6aa8;--info-soft:#e0ecfb;--r:12px}
+/* Dark: follows the device unless the person picked Light or Dark with the Theme button. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--line2:#2a2a2a;--soft:#2a2a2a;--hover:#232323;--accent:#f2f2f2;--accent-d:#ffffff;--accent-soft:#3a3632;--accent-line:#5a5248;--on-accent:#1c1c1c;--rail:#0b0b0b;--rail-on:#2a2a2a;--dot:#444444;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--info:#8db8e8;--info-soft:#16304f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121212;--card:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333333;--line2:#2a2a2a;--soft:#2a2a2a;--hover:#232323;--accent:#f2f2f2;--accent-d:#ffffff;--accent-soft:#3a3632;--accent-line:#5a5248;--on-accent:#1c1c1c;--rail:#0b0b0b;--rail-on:#2a2a2a;--dot:#444444;--ok:#6fdca6;--ok-soft:#123a2a;--warn:#f2c56b;--warn-soft:#40300c;--bad:#ff9a90;--bad-soft:#4a1a16;--info:#8db8e8;--info-soft:#16304f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Poppins,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1{font-size:22px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:0}h3{font-size:15px;font-weight:600;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.shell{display:flex;min-height:100vh}
+.side{width:216px;flex:none;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:600;font-size:17px;padding:4px 10px 16px;letter-spacing:.2px}.brand small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;letter-spacing:0}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--ink);font-weight:500}
+.nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav a:hover{background:var(--soft)}.nav a.on{background:var(--accent-soft);color:var(--accent)}
+.nav a .cnt{margin-left:auto;background:var(--bad);color:var(--on-accent);border-radius:99px;font-size:11px;padding:0 7px;line-height:18px}
+.side .me{margin-top:auto;border-top:1px solid var(--line);padding:12px 10px 0;font-size:12.5px}
+.side .me b{display:block;font-weight:600;font-size:13px}.side .me span{color:var(--mute)}
+.side .me button{margin-top:8px}
+.main{flex:1;min-width:0;padding:22px 26px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top .sub{color:var(--mute);font-size:13px;margin-top:2px}.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--soft)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.primary:hover{background:var(--accent-d)}
+.btn.sm{padding:5px 9px;font-size:12.5px;border-radius:7px}.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--soft)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}.btn.danger-ghost{color:var(--bad);border-color:transparent;background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card>h2{margin-bottom:12px}.card .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.card .hd h2{margin:0}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.tile .k{color:var(--mute);font-size:12px}.tile .v{font-size:26px;font-weight:600;line-height:1.2;margin-top:4px}.tile .s{font-size:12px;color:var(--mute)}
+.tile.bad .v{color:var(--bad)}.tile.warn .v{color:var(--warn)}.tile.ok .v{color:var(--ok)}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card);position:sticky;top:0}
+td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:12px}.b{font-weight:600}.nowrap{white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:500;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.info{background:var(--info-soft);color:var(--info)}.chip.acc{background:var(--accent-soft);color:var(--accent)}
+.strip{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
+.dot{width:9px;height:14px;border-radius:3px;background:var(--dot);flex:none}.dot.done{background:var(--ok)}.dot.late{background:var(--bad)}.dot.prog{background:#e2a23a}.dot.na{background:transparent;border:1px dashed var(--dot)}.dot.gap{width:4px;background:transparent}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.pipe{display:grid;grid-template-columns:104px 1fr auto;gap:8px 12px;align-items:center}
+.pipe .pb{height:20px;border-radius:6px;background:var(--soft);overflow:hidden}.pipe .pb i{display:block;height:100%;background:var(--accent);opacity:.85;border-radius:6px;min-width:2px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=search],select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+td input[type=date],td input[type=number],td input[type=text],td select{padding:5px 7px;font-size:13px;border-color:transparent;background:var(--soft);width:100%}
+td input[type=number]{width:64px;text-align:right}td select{min-width:112px}td input[type=date]{min-width:128px}td input:disabled,td select:disabled{background:transparent;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 14px;overflow:auto}
+.tabs button{border:0;background:none;padding:9px 13px;cursor:pointer;font-weight:500;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.shead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.simg{width:96px;height:128px;border-radius:10px;background:var(--soft) center/cover no-repeat;border:1px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px;text-align:center;cursor:pointer}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px;flex:1;min-width:260px}
+.kv div span{display:block;color:var(--mute);font-size:11.5px}.kv div b{font-weight:500}
+.plan{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.plan label,.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.modal-bg{position:fixed;inset:0;background:rgba(35,30,27,.42);display:flex;align-items:flex-start;justify-content:center;padding:5vh 14px;z-index:50;overflow:auto}
+.modal{background:var(--card);border-radius:14px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal header{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.modal header h3{flex:1}
+.modal .x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute);line-height:1}
+.mbody{padding:16px 18px}.modal footer{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fgrid .full{grid-column:1/-1}
+.fgrid input,.fgrid select,.fgrid textarea{color:var(--ink);font-size:14px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--ink);font-size:13px}.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px}
+.note{background:var(--soft);border-radius:9px;padding:9px 12px;font-size:12.5px;color:var(--mute);margin:0 0 12px}
+label[hidden]{display:none!important}
+.ck{width:34px;padding-right:0}.ck input,.cardck{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.bulk{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:500;color:var(--accent)}.bulk:empty{display:none}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--on-accent)}.card.click{cursor:pointer}.card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.hint{font-size:11.5px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw}
+#toast.show{opacity:1}#toast.err{background:var(--bad)}
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:380px}
+.auth h1{margin-bottom:4px}.auth p{color:var(--mute);margin:0 0 18px}
+.auth form{display:flex;flex-direction:column;gap:10px}.auth input{padding:10px 12px}.auth .btn{justify-content:center;padding:10px}
+.auth .alt{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}.auth .alt a{color:var(--accent);cursor:pointer}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px;margin:14px 0}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.grp{margin-bottom:14px}.grp>h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.act{display:flex;flex-direction:column;gap:10px}.act div{border-left:2px solid var(--line);padding-left:10px}.act small{color:var(--mute);display:block}
+pre.digest{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--soft);border-radius:10px;padding:14px;margin:0;max-height:380px;overflow:auto}
+.bot{display:none}
+@media (max-width:860px){
+ .side{display:none}.main{padding:16px 14px 86px}.g2,.g3{grid-template-columns:1fr}
+ .bot{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;justify-content:space-around}
+ .bot a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mute);padding:4px 8px;border-radius:8px;min-width:54px}
+ .bot a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bot a.on{color:var(--accent)}
+ .fgrid{grid-template-columns:1fr}h1{font-size:19px}.pipe{grid-template-columns:84px 1fr auto}
+ .mtop{display:flex}
+ table.cards thead{display:none}table.cards tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}table.cards td{display:block;border:0;padding:3px 0}
+ table.cards td input[type=text]{margin-top:4px}table.cards td:last-child{padding-top:8px}table.cards .btn.sm{padding:8px 16px;font-size:13.5px}
+}
+.mtop{display:none;align-items:center;gap:8px;margin-bottom:10px;font-weight:600}
+/* Side rail: dark in both themes, like the Sales rail and the Ads Control header band. */
+.side{background:var(--rail);border-right:0;color:var(--rail-fg)}
+.side .brand:before{content:"";display:block;width:26px;height:4px;border-radius:2px;background:var(--mark);margin-bottom:10px}
+.side .brand small{color:var(--rail-muted)}
+.side .nav a{color:var(--rail-muted)}.side .nav a:hover{background:rgba(255,255,255,.06);color:var(--rail-fg)}.side .nav a.on{background:var(--rail-on);color:#fff}
+.side .me{border-top-color:rgba(255,255,255,.1)}.side .me span{color:var(--rail-muted)}
+.side .btn{background:transparent;border-color:rgba(255,255,255,.22);color:var(--rail-fg)}.side .btn:hover{background:rgba(255,255,255,.1)}
+.side .me a.small{color:var(--rail-muted)!important}
+/* Phone top bar: the rule that shows it sat before the one that hides it, so it never appeared. */
+@media (max-width:860px){.mtop{display:flex;flex-wrap:wrap}}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.side :focus-visible{outline-color:var(--mark)}
+</style>
+<style>
+/* Manufacturing: line editor inside wide pop-ups, the lot ledger, and the printed document. */
+.modal.wide{max-width:1040px}
+.lines{width:100%;min-width:760px}.lines th{position:static;background:transparent;padding:4px 6px}.lines td{padding:4px 4px;border:0}
+.lines input,.lines select{width:100%;padding:6px 7px;font-size:13px;background:var(--soft);border-color:transparent}
+.lines td.n input{text-align:right;width:84px}.lines td.u input{width:58px}.lines td.p input{width:60px;text-align:right}.lines td.x{width:30px}
+.lwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:6px}
+.sumrow{display:flex;gap:18px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px;font-size:13px}.sumrow b{font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;position:relative}
+.st .k{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}.st .v{font-size:20px;font-weight:600;margin-top:2px}.st .s{font-size:12px;color:var(--mute)}
+.st.done{border-color:var(--ok)}.st.open{border-color:#e2a23a}.st.bad .v{color:var(--bad)}
+.dochead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.dochead h1{margin-right:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:9px;padding:9px 12px;font-size:12.5px;margin:10px 0 0}
+.badbox{background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:9px 12px;font-size:12.5px;margin:10px 0 0}
+.sec{margin-top:14px}.sec>.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+a.lk{color:var(--info);font-weight:500}
+#print{display:none}
+@media print{
+  body{background:#fff!important;color:#000!important}body:before,body:after{display:none!important}
+  #app,#modal-root,#toast,.mmask-fab,.mmask-pane{display:none!important}
+  #print{display:block;font-family:Poppins,system-ui,sans-serif;font-size:11.5px;color:#000;padding:0}
+  #print h1{font-size:18px;margin:0}#print table{width:100%;border-collapse:collapse;margin-top:10px}
+  #print th,#print td{border:1px solid #999;padding:5px 7px;text-align:left;background:#fff!important;color:#000;position:static;font-size:11px;white-space:normal}
+  #print th{font-weight:600;background:#f0f0f0!important}#print .r{text-align:right}
+  #print .ph{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:8px}
+  #print .pg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}#print .pg>div{border:1px solid #999;padding:7px 9px}
+  #print .pg>div>b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#444;margin-bottom:2px}
+  #print .tot{margin-left:auto;width:46%;margin-top:8px}#print .sig{display:flex;justify-content:space-between;margin-top:56px}#print .sig span{border-top:1px solid #000;padding-top:4px;width:30%;text-align:center}
+  #print pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
+  @page{margin:14mm}
+}
+</style>
+<link rel="stylesheet" href="https://home.mulmul.co/theme.css">
+</head>
+<body>
+<div id="app"><div class="auth"><div class="mute">Loading…</div></div></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<div id="print"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://home.mulmul.co/ask.js?v=2"></script>
+<script>
+"use strict";
+// Data and sign-in live in the Mulmul Threads Supabase project: one account for Threads and every app.
+const SB_URL = 'https://zcnthnhdwdtxalijrcik.supabase.co';
+const SB_KEY = 'sb_publishable_FWivcWTl1QYFEXl5A6akMA_V2hbQcSD';
+const HOME_URL = 'https://home.mulmul.co/';
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmt = iso => !iso ? '—' : `${+iso.slice(8, 10)} ${MON[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+const fmtT = ts => { if (!ts) return '—'; const d = new Date(ts); return `${d.getDate()} ${MON[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const r3 = n => Math.round((+n || 0) * 1000) / 1000;
+const qf = n => r3(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const inr = n => '₹' + (+n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', err ? 6000 : 2200); }
+async function q(p) { const { data, error } = await p; if (error) throw new Error(error.message); return data; }
+async function fetchAll(table, order = 'id', cols = '*') { let out = [], from = 0; for (;;) { const d = await q(sb.from(table).select(cols).order(order).range(from, from + 999)); out = out.concat(d); if (d.length < 1000) break; from += 1000; } return out; }
+const ICON = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  lot: '<path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/>',
+  ord: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7"/>',
+  grn: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+  dn: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  inv: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  appr: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/>',
+  mast: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  audit: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>'
+};
+const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
+
+/* ---------- state ---------- */
+const S = { session: null, me: null, settings: {}, stages: [], items: [], vendors: [], vdet: [], collections: [], styles: [], lots: [], orders: [], lines: [], grns: [], glines: [], invoices: [], dns: [], people: [], loadedAt: 0 };
+const IX = {};
+const UI = { F: { oq: '', otype: '', ostatus: 'live', lq: '', lstatus: 'open', gstatus: '', dstatus: '', mtab: 'vendors' }, audit: { rows: [], loaded: false, loading: false, more: false, q: '', table: '' } };
+const DOC = { po: ['Purchase order', 'PO'], jwo: ['Job work order', 'JWO'], mo: ['Manufacturing order', 'MO'], grn: ['Goods received note', 'GRN'], invoice: ['Vendor invoice', 'Invoice'], dn: ['Debit note', 'Debit note'] };
+const MODE_DOC = { purchase: 'po', jobwork: 'jwo', inhouse: 'mo' };
+const MODE_NAME = { purchase: 'Bought from a vendor (PO)', jobwork: 'Sent out for job work (JWO)', inhouse: 'Made in-house or by a contractor (MO)' };
+const STATUS = { draft: ['Draft', ''], pending: ['Waiting for approval', 'warn'], approved: ['Approved', 'ok'], rejected: ['Rejected', 'bad'], cancelled: ['Cancelled', ''], closed: ['Closed', 'info'], revoked: ['Revoked', 'bad'], open: ['Open', 'warn'], paid: ['Paid', 'ok'] };
+const chip = (s, kind) => { const x = STATUS[s] || [s, '']; return `<span class="chip ${x[1]}">${kind === 'order' && s === 'approved' ? 'Approved, open' : x[0]}</span>`; };
+const group = (arr, key) => { const m = new Map(); for (const x of arr) { const k = x[key]; let a = m.get(k); if (!a) m.set(k, a = []); a.push(x); } return m; };
+function reindex() {
+  S.stages.sort((a, b) => a.seq - b.seq || a.id - b.id);
+  IX.stage = new Map(S.stages.map(s => [s.id, s])); IX.item = new Map(S.items.map(s => [s.id, s]));
+  IX.vendor = new Map(S.vendors.map(v => [v.id, v])); IX.vdet = new Map(S.vdet.map(v => [v.vendor_id, v]));
+  IX.col = new Map(S.collections.map(c => [c.id, c])); IX.style = new Map(S.styles.map(s => [s.id, s]));
+  IX.lot = new Map(S.lots.map(l => [l.id, l])); IX.order = new Map(S.orders.map(o => [o.id, o])); IX.grn = new Map(S.grns.map(g => [g.id, g]));
+  IX.line = new Map(S.lines.map(l => [l.id, l])); IX.person = new Map(S.people.map(p => [p.id, p]));
+  IX.linesBy = group(S.lines, 'order_id'); IX.grnsBy = group(S.grns, 'order_id'); IX.glinesBy = group(S.glines, 'grn_id');
+  IX.invBy = group(S.invoices, 'order_id'); IX.dnsBy = group(S.dns, 'order_id'); IX.ordersByLot = group(S.orders, 'lot_id');
+  IX.got = new Map(); IX.coming = new Map();
+  for (const gl of S.glines) { const g = IX.grn.get(gl.grn_id); if (!g) continue; const n = (+gl.received_qty) - (+gl.rejected_qty);
+    if (g.status === 'approved') IX.got.set(gl.order_line_id, (IX.got.get(gl.order_line_id) || 0) + n);
+    else if (g.status === 'pending' || g.status === 'draft') IX.coming.set(gl.order_line_id, (IX.coming.get(gl.order_line_id) || 0) + n); }
+}
+const can = {
+  admin: () => S.me.role === 'admin', manager: () => ['admin', 'manager'].includes(S.me.role),
+  create: d => can.manager() || (S.me.role === 'member' && S.me.can_create.includes(d)),
+  approve: d => can.manager() || (S.me.role === 'member' && S.me.can_approve.includes(d)),
+  anyApprove: () => ['po', 'jwo', 'mo', 'grn', 'dn'].some(can.approve),
+  lots: () => can.manager() || (S.me.role === 'member' && ['po', 'jwo', 'mo'].some(d => S.me.can_create.includes(d))),
+  masters: () => can.manager() || (S.me.role === 'member' && S.me.can_masters),
+  exp: () => can.manager() || (S.me.role === 'member' && S.me.can_export),
+  del: () => can.admin() || (['member', 'manager'].includes(S.me.role) && S.me.can_delete),
+  ask: () => can.manager() || S.me.can_ask,
+  page: n => can.admin() || !S.me.pages || S.me.pages.includes(n),
+};
+const PAGES = [['home', 'Dashboard'], ['lots', 'Lots'], ['orders', 'Orders'], ['grns', 'Goods received'], ['dns', 'Debit notes'], ['invoices', 'Invoices'], ['approvals', 'Approvals'], ['masters', 'Vendors & items']];
+const DOCS_C = [['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders'], ['grn', 'GRNs'], ['invoice', 'Invoices'], ['dn', 'Debit notes']];
+const DOCS_A = [['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders'], ['grn', 'GRNs'], ['dn', 'Debit notes']];
+const vname = id => id ? ((IX.vendor.get(id) || {}).name || '—') : 'In-house';
+const pname = id => { const p = IX.person.get(id); return p ? (p.full_name || p.email) : (id ? 'Someone' : '—'); };
+const sname = id => { const s = IX.style.get(id); return s ? s.style_code + (s.color ? ' ' + s.color : '') : ''; };
+const minOk = l => r3(l.plan_qty * (1 - l.loss_pct / 100));
+const got = l => r3(IX.got.get(l.id) || 0);
+const olink = o => `<a class="lk" href="#/o/${o.id}">${esc(o.doc_no)}</a>`;
+const lotlink = id => { const l = IX.lot.get(id); return l ? `<a class="lk" href="#/lot/${l.id}">${esc(l.lot_no)}</a>` : '—'; };
+
+/* ---------- lot ledger: what went in and came out of each stage ---------- */
+function ledger(lotId) {
+  const orders = (IX.ordersByLot.get(lotId) || []).filter(o => ['approved', 'closed'].includes(o.status));
+  return S.stages.filter(s => s.active || orders.some(o => o.stage_id === s.id)).map(sg => {
+    const os = orders.filter(o => o.stage_id === sg.id); const r = { sg, orders: os, issued: 0, planned: 0, allowed: 0, recv: 0, short: 0, closed: os.length > 0 && os.every(o => o.status === 'closed'), uom: sg.out_uom, iuom: sg.in_uom };
+    for (const o of os) for (const l of IX.linesBy.get(o.id) || []) { r.issued += +l.issue_qty; r.planned += +l.plan_qty; r.allowed += minOk(l); const g = got(l); r.recv += g; if (o.status === 'closed') r.short += Math.max(0, minOk(l) - g); r.uom = l.uom; if (+l.issue_qty) r.iuom = l.issue_uom; }
+    r.loss = r.closed ? r3(r.planned - r.recv) : null; r.lossPct = r.closed && r.planned ? r3(r.loss / r.planned * 100) : null; r.short = r3(r.short);
+    r.state = !os.length ? 'none' : r.closed ? 'done' : 'open';
+    return r;
+  });
+}
+// What an earlier stage has handed over and how much of it later orders have already taken.
+function available(lotId, stageId) {
+  const lg = ledger(lotId), i = lg.findIndex(x => x.sg.id === stageId); let prev = null;
+  for (let k = i - 1; k >= 0; k--) if (lg[k].orders.length) { prev = lg[k]; break; }
+  if (!prev) return null;
+  const used = (IX.ordersByLot.get(lotId) || []).filter(o => o.stage_id === stageId && !['cancelled', 'rejected'].includes(o.status)).reduce((s, o) => s + (IX.linesBy.get(o.id) || []).reduce((a, l) => a + (+l.issue_qty), 0), 0);
+  return { prev, recv: r3(prev.recv), used: r3(used), left: r3(prev.recv - used) };
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [settings, stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people] = await Promise.all([
+    q(sb.from('mfg_settings').select('*')), fetchAll('mfg_stages', 'seq'), fetchAll('mfg_items', 'name'), fetchAll('mfg_vendor_details', 'vendor_id'), fetchAll('mfg_lots'), fetchAll('mfg_orders'), fetchAll('mfg_order_lines'),
+    fetchAll('mfg_grns'), fetchAll('mfg_grn_lines'), fetchAll('mfg_invoices'), fetchAll('mfg_debit_notes'), fetchAll('prod_vendors', 'name'), fetchAll('prod_collections', 'name', 'id,name'),
+    fetchAll('prod_styles', 'style_code', 'id,style_code,style_name,color,collection_id'), q(sb.rpc('mfg_people'))]);
+  Object.assign(S, { stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people, loadedAt: Date.now() });
+  S.settings = Object.fromEntries(settings.map(r => [r.key, r.value]));
+  S.me = (await q(sb.rpc('mfg_me'))) || S.me;
+  reindex();
+}
+async function refresh(silent) { try { await loadAll(); render(); if (!silent) toast('Updated'); } catch (e) { toast(e.message, true); } }
+
+/* ---------- sign-in ---------- */
+let bootUser = null;
+sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => boot(session), 0); });
+function askMount() {
+  if (!window.MulmulAsk) return;
+  if (!S.session || !S.me || !can.ask()) return MulmulAsk.unmount();
+  MulmulAsk.mount({ sb, allowed: true, bottomMobile: 76, endpoint: SB_URL + '/functions/v1/mfg-ask', sub: 'On lots, orders, receipts and debit notes',
+    hello: 'Namaste! Ask me about lots, POs, job work, MOs, GRNs, losses and debit notes. I answer from what is entered here, in a few seconds.',
+    suggestions: ['Which orders are waiting for approval?', 'Which vendors have had the most shortfall?', 'What is still open and past its due date?', 'How much loss did each stage take on the latest lot?'] });
+}
+async function boot(session) {
+  S.session = session;
+  if (!session) { bootUser = null; askMount(); return renderAuth(); }
+  if (bootUser === session.user.id && S.loadedAt) return;
+  bootUser = session.user.id;
+  try {
+    const me = await q(sb.rpc('mfg_me'));
+    S.me = me;
+    if (!me) return renderPending();
+    await loadAll(); render(); askMount();
+    try { if (sessionStorage.getItem('mm_open_mfg') !== me.id) { sessionStorage.setItem('mm_open_mfg', me.id); sb.rpc('log_app_open', { p_app: 'manufacturing' }).then(() => {}, () => {});
+      sb.from('mfg_audit_log').insert({ action: 'sign_in', user_id: me.id, user_email: me.email, label: me.full_name || me.email }).then(() => {}); } } catch (_) {}
+  } catch (e) { bootUser = null; $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn primary" data-act="reload">Try again</button></div></div>`; }
+}
+function renderAuth() {
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>Mulmul Manufacturing</h1><p>Lots, orders, receipts and debit notes. Sign in with your Mulmul Threads account.</p>
+  <button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="google">Continue with Google</button>
+  <div class="or">or use your Threads email and password</div>
+  <form id="authform"><input name="email" type="email" placeholder="Email" autocomplete="email" required><input name="password" type="password" placeholder="Password" autocomplete="current-password" required><button class="btn">Sign in</button></form>
+  <p class="small" style="margin:14px 0 0">Access is given by an admin in <a href="${HOME_URL}" style="color:var(--accent)">Mulmul Home</a>, under Admin.</p></div></div>`;
+}
+function renderPending() {
+  $('#app').innerHTML = `<div class="auth"><div class="box"><h1>No access yet</h1><p>You are signed in as <b>${esc(S.session.user.email)}</b>, but Manufacturing has not been shared with you. Ask an admin to tick Manufacturing for you in Mulmul Home, under Admin.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="reload">Check again</button><a class="btn" href="${HOME_URL}">Mulmul Home</a><button class="btn" data-act="signout">Sign out</button></div></div></div>`;
+}
+async function authSubmit(form) {
+  const f = new FormData(form);
+  const { error } = await sb.auth.signInWithPassword({ email: (f.get('email') || '').trim().toLowerCase(), password: f.get('password') });
+  if (error) toast(error.message === 'Invalid login credentials' ? 'Wrong email or password. Use the same ones as Threads.' : error.message, true);
+}
+
+/* ---------- what is waiting for an approver ---------- */
+function pending() {
+  const out = [];
+  for (const o of S.orders) if (o.status === 'pending') out.push({ kind: o.doc_type, no: o.doc_no, href: '#/o/' + o.id, date: o.submitted_at, by: o.created_by, what: `${IX.stage.get(o.stage_id)?.name || ''} · ${vname(o.vendor_id)}`, amt: +o.grand_total || null, mine: can.approve(o.doc_type) });
+  for (const g of S.grns) if (g.status === 'pending') { const o = IX.order.get(g.order_id); out.push({ kind: 'grn', no: g.grn_no, href: '#/g/' + g.id, date: g.submitted_at, by: g.created_by, what: `Against ${o ? o.doc_no : ''} · ${o ? vname(o.vendor_id) : ''}`, amt: null, mine: can.approve('grn') }); }
+  for (const d of S.dns) if (d.status === 'pending') out.push({ kind: 'dn', no: d.dn_no, href: '#/d/' + d.id, date: d.created_at, by: d.created_by, what: `${vname(d.vendor_id)} · ${d.auto ? 'raised on short receipt' : 'raised by hand'}`, amt: +d.amount || null, mine: can.approve('dn') });
+  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+/* ---------- shell + router ---------- */
+const route = () => { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/'); return { name: p[0] || 'home', id: p[1] ? +p[1] : null }; };
+const PARENT = { lot: 'lots', o: 'orders', g: 'grns', d: 'dns' };
+function render() {
+  if (!S.me || !S.loadedAt) return;
+  const r = route(), mineN = pending().filter(x => x.mine).length;
+  const items = [['home', '', 'Dashboard', 'home'], ['lots', 'lots', 'Lots', 'lot'], ['orders', 'orders', 'Orders', 'ord'], ['grns', 'grns', 'Goods received', 'grn'], ['dns', 'dns', 'Debit notes', 'dn'], ['invoices', 'invoices', 'Invoices', 'inv'], ['approvals', 'approvals', 'Approvals', 'appr'], ['masters', 'masters', 'Vendors & items', 'mast']].filter(i => can.page(i[0]));
+  if (can.admin()) items.push(['audit', 'audit', 'Audit log', 'audit'], ['settings', 'settings', 'Settings', 'set']);
+  const page = PARENT[r.name] || r.name;
+  const allowed = ['audit', 'settings'].includes(page) ? can.admin() : can.page(page);
+  const views = { home: vHome, lots: vLots, lot: vLot, orders: vOrders, o: vOrder, grns: vGrns, g: vGrn, dns: vDns, d: vDn, invoices: vInvoices, approvals: vApprovals, masters: vMasters, settings: vSettings, audit: vAudit };
+  if (!allowed || !views[r.name]) {
+    if (!items.length) { $('#app').innerHTML = `<div class="auth"><div class="box"><h1>No pages assigned</h1><p>Your account is active but no pages have been given to you yet. Ask your admin to tick pages for you in Settings.</p><button class="btn" data-act="signout">Sign out</button></div></div>`; return; }
+    if (location.hash !== '#/' + items[0][1]) { location.hash = '#/' + items[0][1]; return; }
+  }
+  const on = n => page === n ? 'on' : '';
+  const body = (views[r.name] || vHome)(r.id);
+  const sc = $$('.tw').map(n => n.scrollLeft);
+  $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">Mulmul Manufacturing<small>Lots, orders, receipts, debit notes</small></div>
+    <nav class="nav">${items.map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2]}${i[0] === 'approvals' && mineN ? `<span class="cnt">${mineN}</span>` : ''}</a>`).join('')}</nav>
+    <div class="me"><b>${esc(S.me.full_name || S.me.email)}</b><span>${esc(S.me.role)}</span><br>
+    <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button> <button class="btn sm ghost" data-act="theme">Theme: ${themeName()}</button><br><a href="${HOME_URL}" class="small" title="Mulmul Home: all apps" style="display:inline-block;margin-top:10px">⌂ Mulmul Home</a></div></aside>
+    <main class="main"><div class="mtop"><a href="${HOME_URL}" class="btn sm ghost" title="Mulmul Home: all apps" aria-label="Mulmul Home" style="display:inline-flex;padding:6px 8px;color:inherit"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a><span>Manufacturing</span><span class="sp"></span><button class="btn sm" data-act="refresh" title="Refresh" aria-label="Refresh">↻</button><button class="btn sm ghost" data-act="theme" title="Theme">${themeName()}</button><button class="btn sm ghost" data-act="signout">Sign out</button></div>${body}</main></div>
+    <nav class="bot">${items.filter(i => ['home', 'lots', 'orders', 'grns', 'approvals'].includes(i[0])).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2].split(' ')[0]}</a>`).join('')}<a href="#/${can.admin() ? 'settings' : 'dns'}" class="${on(can.admin() ? 'settings' : 'dns')}">${ico(can.admin() ? 'set' : 'dn')}${can.admin() ? 'Settings' : 'Debit'}</a></nav>`;
+  $$('.tw').forEach((n, k) => { if (sc[k]) n.scrollLeft = sc[k]; });
+  if (r.name === 'audit' && !UI.audit.loaded && !UI.audit.loading) loadAudit(true);
+}
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+window.addEventListener('focus', () => { if (S.loadedAt && Date.now() - S.loadedAt > 180000 && !$('#modal-root').innerHTML) refresh(true); });
+const expBtn = k => can.exp() ? `<button class="btn" data-act="export" data-k="${k}">Export</button>` : '';
+const sel = (f, opts) => `<select data-f="${f}">${opts.map(o => `<option value="${esc(o[0])}" ${UI.F[f] === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+
+/* ---------- dashboard ---------- */
+function vHome() {
+  const openLots = S.lots.filter(l => l.status === 'open'), pend = pending(), openOrders = S.orders.filter(o => o.status === 'approved');
+  const late = openOrders.filter(o => o.due_date && o.due_date < todayISO());
+  const dnPend = S.dns.filter(d => d.status === 'pending'), dnOk = S.dns.filter(d => d.status === 'approved');
+  const mine = pend.filter(x => x.mine);
+  const head = S.stages.filter(s => s.active);
+  const cell = x => x.state === 'none' ? '<span class="mute">—</span>' : x.state === 'open' ? `<span class="chip warn">In work</span><div class="small mute">${qf(x.recv)} of ${qf(x.planned)} ${esc(x.uom)}</div>` : `<span class="chip ${x.short > 0 ? 'bad' : 'ok'}">${qf(x.recv)} ${esc(x.uom)}</span><div class="small mute">${x.loss > 0 ? `${qf(x.loss)} lost (${qf(x.lossPct)}%)` : 'no loss'}${x.short > 0 ? `, ${qf(x.short)} over limit` : ''}</div>`;
+  return `<div class="top"><div><h1>Dashboard</h1><div class="sub">Where every lot stands, and what needs a decision.</div></div><span class="sp"></span>${can.lots() ? '<button class="btn primary" data-act="new-lot">New lot</button>' : ''}</div>
+  <div class="tiles"><div class="tile"><div class="k">Open lots</div><div class="v">${openLots.length}</div><div class="s">${S.lots.length} in all</div></div>
+    <div class="tile ${pend.length ? 'warn' : ''}"><div class="k">Waiting for approval</div><div class="v">${pend.length}</div><div class="s">${mine.length} for you</div></div>
+    <div class="tile"><div class="k">Orders open</div><div class="v">${openOrders.length}</div><div class="s">approved, goods not fully in</div></div>
+    <div class="tile ${late.length ? 'bad' : ''}"><div class="k">Past due date</div><div class="v">${late.length}</div><div class="s">open orders</div></div>
+    <div class="tile ${dnPend.length ? 'warn' : ''}"><div class="k">Debit notes to decide</div><div class="v">${dnPend.length}</div><div class="s">${dnOk.length} approved, ${inr(dnOk.reduce((s, d) => s + (+d.amount), 0))}</div></div></div>
+  ${mine.length ? `<div class="card" style="margin-bottom:14px"><div class="hd"><h2>Needs your approval</h2><span class="sp"></span><a class="btn sm" href="#/approvals">See all</a></div>${pendTable(mine.slice(0, 6))}</div>` : ''}
+  ${late.length ? `<div class="card" style="margin-bottom:14px"><h2>Open and past due</h2><div class="tw" style="border:0"><table><thead><tr><th>Order</th><th>Stage</th><th>Vendor</th><th>Lot</th><th>Due</th></tr></thead><tbody>${late.map(o => `<tr><td>${olink(o)}</td><td>${esc(IX.stage.get(o.stage_id)?.name)}</td><td>${esc(vname(o.vendor_id))}</td><td>${lotlink(o.lot_id)}</td><td class="nowrap"><span class="chip bad">${fmt(o.due_date)}</span></td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  <div class="card"><div class="hd"><h2>Open lots, stage by stage</h2></div>
+  <div class="tw" style="border:0"><table><thead><tr><th>Lot</th><th>Fabric</th>${head.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
+  ${openLots.slice().reverse().map(l => { const lg = ledger(l.id); return `<tr class="click" data-act="go" data-href="#/lot/${l.id}"><td class="b nowrap">${esc(l.lot_no)}</td><td>${esc(l.description)}${l.color ? `<div class="small mute">${esc(l.color)}</div>` : ''}</td>${head.map(s => `<td>${cell(lg.find(x => x.sg.id === s.id) || { state: 'none' })}</td>`).join('')}</tr>`; }).join('') || `<tr><td colspan="${head.length + 2}" class="empty">No open lots yet. ${can.lots() ? 'Start with New lot.' : ''}</td></tr>`}</tbody></table></div></div>`;
+}
+function pendTable(list) {
+  return `<div class="tw" style="border:0"><table><thead><tr><th>Document</th><th>Type</th><th>About</th><th>Sent by</th><th>Sent</th><th class="num">Amount</th></tr></thead><tbody>${list.map(x => `<tr class="click" data-act="go" data-href="${x.href}"><td class="b nowrap">${esc(x.no)}</td><td>${DOC[x.kind][1]}</td><td>${esc(x.what)}</td><td>${esc(pname(x.by))}</td><td class="nowrap">${fmtT(x.date)}</td><td class="num">${x.amt ? inr(x.amt) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function vApprovals() {
+  const p = pending(), mine = p.filter(x => x.mine), rest = p.filter(x => !x.mine);
+  return `<div class="top"><div><h1>Approvals</h1><div class="sub">Nothing takes effect until an approver signs it off.</div></div></div>
+  <div class="card" style="margin-bottom:14px"><h2>For you to decide (${mine.length})</h2>${mine.length ? pendTable(mine) : '<div class="empty">Nothing is waiting for you.</div>'}</div>
+  ${rest.length ? `<div class="card"><h2>Waiting for someone else (${rest.length})</h2>${pendTable(rest)}</div>` : ''}`;
+}
+
+/* ---------- lots ---------- */
+function vLots() {
+  const F = UI.F, list = S.lots.filter(l => (!F.lstatus || l.status === F.lstatus) && (!F.lq || (l.lot_no + ' ' + l.description + ' ' + (l.color || '')).toLowerCase().includes(F.lq.toLowerCase()))).reverse();
+  return `<div class="top"><div><h1>Lots</h1><div class="sub">One lot is one batch of fabric, followed from purchase to finished pieces.</div></div><span class="sp"></span>${expBtn('lots')}${can.lots() ? '<button class="btn primary" data-act="new-lot">New lot</button>' : ''}</div>
+  <div class="filters"><input type="search" data-fq="lq" placeholder="Search lot or fabric" value="${esc(F.lq)}">${sel('lstatus', [['', 'All lots'], ['open', 'Open'], ['closed', 'Closed'], ['cancelled', 'Cancelled']])}</div>
+  <div class="tw"><table><thead><tr><th>Lot</th><th>Date</th><th>Fabric</th><th>Collection</th><th class="num">Quantity</th><th>Now at</th><th>Status</th></tr></thead><tbody>
+  ${list.map(l => { const lg = ledger(l.id).filter(x => x.state !== 'none'), last = lg[lg.length - 1]; return `<tr class="click" data-act="go" data-href="#/lot/${l.id}"><td class="b nowrap">${esc(l.lot_no)}</td><td class="nowrap">${fmt(l.lot_date)}</td><td>${esc(l.description)}${l.color ? ` <span class="mute">· ${esc(l.color)}</span>` : ''}</td><td>${esc(IX.col.get(l.collection_id)?.name || '—')}</td><td class="num">${qf(l.base_qty)} ${esc(l.uom)}</td><td>${last ? `${esc(last.sg.name)} <span class="mute small">${last.state === 'done' ? 'done' : 'in work'}</span>` : '<span class="mute">Not started</span>'}</td><td>${chip(l.status)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">No lots match.</td></tr>'}</tbody></table></div>`;
+}
+function vLot(id) {
+  const l = IX.lot.get(id); if (!l) return `<div class="empty">This lot no longer exists. <a class="lk" href="#/lots">Back to lots</a></div>`;
+  const lg = ledger(id), orders = (IX.ordersByLot.get(id) || []).slice().sort((a, b) => IX.stage.get(a.stage_id).seq - IX.stage.get(b.stage_id).seq || a.id - b.id);
+  const next = lg.find(x => x.state === 'none') || null, open = l.status === 'open';
+  return `<div class="dochead"><a class="btn sm ghost" href="#/lots">← Lots</a><h1>${esc(l.lot_no)}</h1>${chip(l.status)}<span class="sp"></span><div class="acts">${expBtn('lot:' + id)}${can.lots() ? `<button class="btn" data-act="edit-lot" data-id="${id}">Edit</button>` : ''}${can.lots() && open ? `<button class="btn" data-act="lot-status" data-id="${id}" data-s="closed">Close lot</button>` : ''}${can.lots() && l.status === 'closed' ? `<button class="btn" data-act="lot-status" data-id="${id}" data-s="open">Reopen</button>` : ''}</div></div>
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Fabric</span><b>${esc(l.description)}</b></div><div><span>Colour</span><b>${esc(l.color || '—')}</b></div><div><span>Quantity</span><b>${qf(l.base_qty)} ${esc(l.uom)}</b></div><div><span>Date</span><b>${fmt(l.lot_date)}</b></div><div><span>Collection</span><b>${esc(IX.col.get(l.collection_id)?.name || '—')}</b></div><div><span>Started by</span><b>${esc(pname(l.created_by))}</b></div></div>${l.notes ? `<p class="note" style="margin:12px 0 0">${esc(l.notes)}</p>` : ''}</div>
+  <div class="flow">${lg.map(x => `<div class="st ${x.state}${x.short > 0 ? ' bad' : ''}"><div class="k">${esc(x.sg.name)} ${x.state === 'done' ? '<span class="chip ok">Done</span>' : x.state === 'open' ? '<span class="chip warn">In work</span>' : ''}</div>
+    <div class="v">${x.state === 'none' ? '—' : qf(x.recv) + ' ' + esc(x.uom)}</div>
+    <div class="s">${x.state === 'none' ? (open && can.create(MODE_DOC[x.sg.mode]) ? `<a class="lk" data-act="new-order" data-lot="${id}" data-stage="${x.sg.id}" href="javascript:void 0">Start ${DOC[MODE_DOC[x.sg.mode]][1]}</a>` : 'Not started') : `${x.issued ? `${qf(x.issued)} ${esc(x.iuom)} given, ` : ''}${qf(x.planned)} ${esc(x.uom)} planned${x.loss != null ? `<br>${x.loss > 0 ? `${qf(x.loss)} ${esc(x.uom)} lost (${qf(x.lossPct)}%), limit ${qf(x.sg.loss_pct)}%` : 'no loss'}${x.short > 0 ? `<br><b>${qf(x.short)} ${esc(x.uom)} over the limit</b>` : ''}` : ''}`}</div></div>`).join('')}</div>
+  <div class="card"><div class="hd"><h2>Documents on this lot</h2><span class="sp"></span>${open && next && can.create(MODE_DOC[next.sg.mode]) ? `<button class="btn primary" data-act="new-order" data-lot="${id}" data-stage="${next.sg.id}">New ${DOC[MODE_DOC[next.sg.mode]][1]} for ${esc(next.sg.name)}</button>` : ''}${open && ['po', 'jwo', 'mo'].some(can.create) ? `<button class="btn" data-act="new-order" data-lot="${id}">Other order</button>` : ''}</div>
+  ${orderTable(orders, true)}</div>`;
+}
+function orderTable(list, noLot) {
+  return `<div class="tw" style="border:0"><table><thead><tr><th>Order</th><th>Type</th><th>Stage</th>${noLot ? '' : '<th>Lot</th>'}<th>Vendor</th><th>Date</th><th>Due</th><th class="num">Planned</th><th class="num">Received</th><th class="num">Value</th><th>Status</th></tr></thead><tbody>
+  ${list.map(o => { const ls = IX.linesBy.get(o.id) || [], u = ls[0] ? ls[0].uom : '', pl = ls.reduce((s, l) => s + (+l.plan_qty), 0), gt = ls.reduce((s, l) => s + got(l), 0), late = o.status === 'approved' && o.due_date && o.due_date < todayISO();
+    return `<tr class="click" data-act="go" data-href="#/o/${o.id}"><td class="b nowrap">${esc(o.doc_no)}</td><td>${DOC[o.doc_type][1]}</td><td>${esc(IX.stage.get(o.stage_id)?.name)}</td>${noLot ? '' : `<td class="nowrap">${esc(IX.lot.get(o.lot_id)?.lot_no || '')}</td>`}<td>${esc(vname(o.vendor_id))}</td><td class="nowrap">${fmt(o.doc_date)}</td><td class="nowrap">${o.due_date ? (late ? `<span class="chip bad">${fmt(o.due_date)}</span>` : fmt(o.due_date)) : '—'}</td><td class="num nowrap">${qf(pl)} ${esc(u)}</td><td class="num nowrap">${['approved', 'closed'].includes(o.status) ? qf(gt) + ' ' + esc(u) : '—'}</td><td class="num nowrap">${+o.grand_total ? inr(o.grand_total) : '—'}</td><td>${chip(o.status, 'order')}</td></tr>`; }).join('') || `<tr><td colspan="11" class="empty">No orders yet.</td></tr>`}</tbody></table></div>`;
+}
+
+/* ---------- orders ---------- */
+function filteredOrders() {
+  const F = UI.F, qq = F.oq.toLowerCase();
+  return S.orders.filter(o => (!F.otype || o.doc_type === F.otype) && (F.ostatus === '' || (F.ostatus === 'live' ? !['cancelled', 'closed'].includes(o.status) : o.status === F.ostatus))
+    && (!qq || (o.doc_no + ' ' + vname(o.vendor_id) + ' ' + (IX.lot.get(o.lot_id)?.lot_no || '') + ' ' + (IX.stage.get(o.stage_id)?.name || '')).toLowerCase().includes(qq))).reverse();
+}
+function vOrders() {
+  const F = UI.F, mk = ['po', 'jwo', 'mo'].filter(can.create);
+  return `<div class="top"><div><h1>Orders</h1><div class="sub">Purchase orders, job work orders and manufacturing orders.</div></div><span class="sp"></span>${expBtn('orders')}${mk.length ? '<button class="btn primary" data-act="new-order">New order</button>' : ''}</div>
+  <div class="filters"><input type="search" data-fq="oq" placeholder="Search number, vendor, lot" value="${esc(F.oq)}">${sel('otype', [['', 'All types'], ['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders']])}${sel('ostatus', [['live', 'In progress'], ['', 'All'], ['draft', 'Draft'], ['pending', 'Waiting for approval'], ['approved', 'Approved, open'], ['rejected', 'Rejected'], ['closed', 'Closed'], ['cancelled', 'Cancelled']])}</div>
+  <div class="tw">${orderTable(filteredOrders())}</div>`;
+}
+function vOrder(id) {
+  const o = IX.order.get(id); if (!o) return `<div class="empty">This order no longer exists. <a class="lk" href="#/orders">Back to orders</a></div>`;
+  const ls = IX.linesBy.get(id) || [], sg = IX.stage.get(o.stage_id), d = o.doc_type, vd = IX.vdet.get(o.vendor_id) || {}, purchase = sg.mode === 'purchase';
+  const grns = IX.grnsBy.get(id) || [], invs = IX.invBy.get(id) || [], dns = IX.dnsBy.get(id) || [];
+  const editable = ['draft', 'rejected'].includes(o.status) && can.create(d), show = ['approved', 'closed'].includes(o.status);
+  const invTot = invs.filter(i => i.status !== 'cancelled').reduce((s, i) => s + (+i.total), 0), dnTot = dns.filter(x => x.status === 'approved').reduce((s, x) => s + (+x.amount), 0);
+  const A = [];
+  if (editable) A.push(`<button class="btn" data-act="edit-order" data-id="${id}">Edit</button>`, `<button class="btn primary" data-act="status" data-t="orders" data-id="${id}" data-s="pending">Send for approval</button>`);
+  if (o.status === 'pending' && can.create(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="draft">Take back to edit</button>`);
+  if (o.status === 'pending' && can.approve(d)) A.push(`<button class="btn ok" data-act="status" data-t="orders" data-id="${id}" data-s="approved">Approve</button>`, `<button class="btn" data-act="reject" data-t="orders" data-id="${id}">Reject</button>`);
+  if (o.status === 'approved' && can.create('grn')) A.push(`<button class="btn primary" data-act="new-grn" data-order="${id}">Receive goods</button>`);
+  if (show && o.vendor_id && can.create('invoice')) A.push(`<button class="btn" data-act="new-invoice" data-order="${id}">Add invoice</button>`);
+  if (show && o.vendor_id && can.create('dn')) A.push(`<button class="btn" data-act="new-dn" data-order="${id}">Raise debit note</button>`);
+  if (o.status === 'approved' && can.approve(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="closed" data-confirm="Close this order without a final receipt? Nothing more can be received against it and no debit note is raised.">Close</button>`);
+  if (o.status === 'closed' && can.approve(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="approved" data-confirm="Reopen this order so more goods can be received against it?">Reopen</button>`);
+  if ((['draft', 'rejected', 'pending'].includes(o.status) && can.create(d)) || (o.status === 'approved' && can.approve(d) && !grns.some(g => ['pending', 'approved'].includes(g.status)))) A.push(`<button class="btn danger-ghost" data-act="status" data-t="orders" data-id="${id}" data-s="cancelled" data-confirm="Cancel ${esc(o.doc_no)}?">Cancel order</button>`);
+  if (['draft', 'rejected', 'cancelled'].includes(o.status) && (can.del() || (o.status === 'draft' && o.created_by === S.me.id))) A.push(`<button class="btn danger-ghost" data-act="del" data-t="orders" data-id="${id}" data-back="#/orders" data-confirm="Delete ${esc(o.doc_no)} for good?">Delete</button>`);
+  A.push(`<button class="btn" data-act="print" data-k="order" data-id="${id}">Print / PDF</button>`);
+  return `<div class="dochead"><a class="btn sm ghost" href="#/orders">← Orders</a><h1>${esc(o.doc_no)}</h1>${chip(o.status, 'order')}<span class="mute">${DOC[d][0]}</span><span class="sp"></span><div class="acts">${A.join('')}</div></div>
+  ${o.status === 'rejected' ? `<div class="badbox" style="margin:0 0 12px">Rejected by ${esc(pname(o.decided_by))}: ${esc(o.decision_note || '')}. Edit it and send it again.</div>` : ''}
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Stage</span><b>${esc(sg.name)}</b></div><div><span>${d === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b>${vd.gstin ? `<span>GSTIN ${esc(vd.gstin)}</span>` : ''}</div><div><span>Date</span><b>${fmt(o.doc_date)}</b></div><div><span>Due</span><b>${fmt(o.due_date)}</b></div>
+    <div><span>Made by</span><b>${esc(pname(o.created_by))}</b></div>${o.decided_by ? `<div><span>${o.status === 'rejected' ? 'Rejected by' : 'Approved by'}</span><b>${esc(pname(o.decided_by))}</b><span>${fmtT(o.decided_at)}</span></div>` : ''}</div>${o.notes ? `<p class="note" style="margin:12px 0 0">${esc(o.notes)}</p>` : ''}</div>
+  <div class="card"><h2>Lines</h2><div class="tw" style="border:0"><table><thead><tr><th>Item</th><th>Style</th>${purchase ? '' : '<th class="num">Material given</th>'}<th class="num">${purchase ? 'Ordered' : 'Planned back'}</th><th class="num">Allowed loss</th><th class="num">Least acceptable</th>${show ? '<th class="num">Received</th><th class="num">Short</th>' : ''}<th class="num">Rate</th><th class="num">GST</th><th class="num">Amount</th></tr></thead><tbody>
+  ${ls.map(l => { const g = got(l), m = minOk(l), short = o.status === 'closed' ? Math.max(0, r3(m - g)) : 0, cm = IX.coming.get(l.id) || 0;
+    return `<tr><td class="b">${esc(l.item)}${l.remark ? `<div class="small mute">${esc(l.remark)}</div>` : ''}</td><td>${esc(sname(l.style_id) || '—')}</td>${purchase ? '' : `<td class="num nowrap">${+l.issue_qty ? qf(l.issue_qty) + ' ' + esc(l.issue_uom) : '—'}</td>`}<td class="num nowrap">${qf(l.plan_qty)} ${esc(l.uom)}</td><td class="num">${qf(l.loss_pct)}%</td><td class="num nowrap">${qf(m)} ${esc(l.uom)}</td>${show ? `<td class="num nowrap">${qf(g)} ${esc(l.uom)}${cm ? `<div class="small mute">+${qf(cm)} not yet approved</div>` : ''}</td><td class="num nowrap">${short ? `<span class="chip bad">${qf(short)} ${esc(l.uom)}</span>` : '—'}</td>` : ''}<td class="num">${+l.rate ? inr(l.rate) : '—'}</td><td class="num">${o.gst_mode === 'none' ? '—' : qf(l.gst_pct) + '%'}</td><td class="num">${+l.amount ? inr(l.amount) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">No lines yet.</td></tr>'}</tbody></table></div>
+  ${+o.grand_total ? `<div class="sumrow"><span>Subtotal <b>${inr(o.subtotal)}</b></span>${o.gst_mode === 'intra' ? `<span>CGST <b>${inr(o.tax_total / 2)}</b></span><span>SGST <b>${inr(o.tax_total / 2)}</b></span>` : o.gst_mode === 'inter' ? `<span>IGST <b>${inr(o.tax_total)}</b></span>` : ''}<span>Total <b>${inr(o.grand_total)}</b></span></div>` : ''}</div>
+  ${show || grns.length ? `<div class="card sec"><div class="hd"><h2>Goods received</h2></div>${grnTable(grns, true)}</div>` : ''}
+  ${dns.length ? `<div class="card sec"><div class="hd"><h2>Debit notes</h2></div>${dnTable(dns, true)}</div>` : ''}
+  ${invs.length ? `<div class="card sec"><div class="hd"><h2>Invoices</h2></div>${invTable(invs, true)}<div class="sumrow"><span>Invoiced <b>${inr(invTot)}</b></span><span>Less approved debit notes <b>${inr(dnTot)}</b></span><span>Net payable <b>${inr(invTot - dnTot)}</b></span></div></div>` : ''}`;
+}
+
+/* ---------- goods received ---------- */
+function grnTable(list, noOrder) {
+  return `<div class="tw" style="border:0"><table><thead><tr><th>GRN</th><th>Date</th>${noOrder ? '' : '<th>Order</th><th>Vendor</th>'}<th>Challan</th><th class="num">Received</th><th class="num">Rejected</th><th>Final</th><th>Status</th></tr></thead><tbody>
+  ${list.map(g => { const gl = IX.glinesBy.get(g.id) || [], o = IX.order.get(g.order_id), u = (IX.line.get(gl[0]?.order_line_id) || {}).uom || '';
+    return `<tr class="click" data-act="go" data-href="#/g/${g.id}"><td class="b nowrap">${esc(g.grn_no)}</td><td class="nowrap">${fmt(g.grn_date)}</td>${noOrder ? '' : `<td class="nowrap">${esc(o?.doc_no || '')}</td><td>${esc(o ? vname(o.vendor_id) : '')}</td>`}<td>${esc(g.challan_no || '—')}</td><td class="num nowrap">${qf(gl.reduce((s, x) => s + (+x.received_qty), 0))} ${esc(u)}</td><td class="num">${qf(gl.reduce((s, x) => s + (+x.rejected_qty), 0))}</td><td>${g.is_final ? 'Yes' : 'Part'}</td><td>${chip(g.status)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Nothing received yet.</td></tr>'}</tbody></table></div>`;
+}
+function vGrns() {
+  const F = UI.F, list = S.grns.filter(g => !F.gstatus || g.status === F.gstatus).reverse();
+  return `<div class="top"><div><h1>Goods received</h1><div class="sub">A GRN records what actually came back against an order. Approving the final one closes the order and debits any shortfall.</div></div><span class="sp"></span>${expBtn('grns')}${can.create('grn') ? '<button class="btn primary" data-act="new-grn">Receive goods</button>' : ''}</div>
+  <div class="filters">${sel('gstatus', [['', 'All'], ['draft', 'Draft'], ['pending', 'Waiting for approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']])}</div><div class="tw">${grnTable(list)}</div>`;
+}
+// What approving this GRN as final would leave short, line by line.
+function shortPreview(order, entered) {
+  const out = [];
+  for (const l of IX.linesBy.get(order.id) || []) { const tot = got(l) + (entered.get(l.id) || 0), s = r3(minOk(l) - tot); if (s > 0.0005) out.push({ l, short: s, tot }); }
+  return out;
+}
+function vGrn(id) {
+  const g = IX.grn.get(id); if (!g) return `<div class="empty">This GRN no longer exists. <a class="lk" href="#/grns">Back</a></div>`;
+  const o = IX.order.get(g.order_id), gl = IX.glinesBy.get(id) || [], editable = ['draft', 'rejected'].includes(g.status) && can.create('grn');
+  const ent = new Map(gl.map(x => [x.order_line_id, (+x.received_qty) - (+x.rejected_qty)]));
+  const pre = g.is_final && ['draft', 'pending', 'rejected'].includes(g.status) ? shortPreview(o, ent) : [];
+  const dn = S.dns.find(d => d.grn_id === id);
+  const A = [];
+  if (editable) A.push(`<button class="btn" data-act="edit-grn" data-id="${id}">Edit</button>`, `<button class="btn primary" data-act="status" data-t="grns" data-id="${id}" data-s="pending">Send for approval</button>`);
+  if (g.status === 'pending' && can.create('grn')) A.push(`<button class="btn" data-act="status" data-t="grns" data-id="${id}" data-s="draft">Take back to edit</button>`);
+  if (g.status === 'pending' && can.approve('grn')) A.push(`<button class="btn ok" data-act="status" data-t="grns" data-id="${id}" data-s="approved" ${pre.length && o.vendor_id ? `data-confirm="Approving will close ${esc(o.doc_no)} and raise a debit note on ${esc(vname(o.vendor_id))} for the shortfall. Go ahead?"` : ''}>Approve</button>`, `<button class="btn" data-act="reject" data-t="grns" data-id="${id}">Reject</button>`);
+  if (['draft', 'rejected', 'pending'].includes(g.status) && can.create('grn')) A.push(`<button class="btn danger-ghost" data-act="status" data-t="grns" data-id="${id}" data-s="cancelled" data-confirm="Cancel ${esc(g.grn_no)}?">Cancel</button>`);
+  if (['draft', 'rejected', 'cancelled'].includes(g.status) && (can.del() || (g.status === 'draft' && g.created_by === S.me.id))) A.push(`<button class="btn danger-ghost" data-act="del" data-t="grns" data-id="${id}" data-back="#/grns" data-confirm="Delete ${esc(g.grn_no)} for good?">Delete</button>`);
+  A.push(`<button class="btn" data-act="print" data-k="grn" data-id="${id}">Print / PDF</button>`);
+  return `<div class="dochead"><a class="btn sm ghost" href="#/grns">← Goods received</a><h1>${esc(g.grn_no)}</h1>${chip(g.status)}<span class="sp"></span><div class="acts">${A.join('')}</div></div>
+  ${g.status === 'rejected' ? `<div class="badbox" style="margin:0 0 12px">Rejected by ${esc(pname(g.decided_by))}: ${esc(g.decision_note || '')}</div>` : ''}
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Against</span><b>${olink(o)}</b><span>${DOC[o.doc_type][0]}, ${esc(IX.stage.get(o.stage_id)?.name)}</span></div><div><span>${o.doc_type === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b></div><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Date</span><b>${fmt(g.grn_date)}</b></div><div><span>Challan</span><b>${esc(g.challan_no || '—')}</b></div><div><span>Final receipt</span><b>${g.is_final ? 'Yes' : 'No, more to come'}</b></div>
+  <div><span>Entered by</span><b>${esc(pname(g.created_by))}</b></div>${g.decided_by ? `<div><span>${g.status === 'rejected' ? 'Rejected by' : 'Approved by'}</span><b>${esc(pname(g.decided_by))}</b><span>${fmtT(g.decided_at)}</span></div>` : ''}</div>${g.notes ? `<p class="note" style="margin:12px 0 0">${esc(g.notes)}</p>` : ''}
+  ${pre.length ? `<div class="${o.vendor_id ? 'warnbox' : 'badbox'}">Short beyond the allowed loss: ${pre.map(x => `${qf(x.short)} ${esc(x.l.uom)} of ${esc(x.l.item)}${x.l.style_id ? ' (' + esc(sname(x.l.style_id)) + ')' : ''}`).join(', ')}. ${o.vendor_id ? `On approval a debit note is raised on ${esc(vname(o.vendor_id))}.` : 'This is in-house work, so it is recorded as loss and no debit note is raised.'}</div>` : ''}
+  ${dn ? `<div class="warnbox">Debit note <a class="lk" href="#/d/${dn.id}">${esc(dn.dn_no)}</a> was raised from this receipt. ${chip(dn.status)}</div>` : ''}</div>
+  <div class="card"><h2>What came in</h2><div class="tw" style="border:0"><table><thead><tr><th>Item</th><th>Style</th><th class="num">Planned</th><th class="num">Least acceptable</th><th class="num">Received</th><th class="num">Rejected</th><th class="num">Accepted</th><th>Remark</th></tr></thead><tbody>
+  ${gl.map(x => { const l = IX.line.get(x.order_line_id) || {}; return `<tr><td class="b">${esc(l.item)}</td><td>${esc(sname(l.style_id) || '—')}</td><td class="num nowrap">${qf(l.plan_qty)} ${esc(l.uom)}</td><td class="num nowrap">${qf(minOk(l))} ${esc(l.uom)}</td><td class="num">${qf(x.received_qty)}</td><td class="num">${qf(x.rejected_qty)}</td><td class="num b">${qf(x.received_qty - x.rejected_qty)}</td><td>${esc(x.remark || '')}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+
+/* ---------- debit notes ---------- */
+function dnTable(list, noOrder) {
+  return `<div class="tw" style="border:0"><table><thead><tr><th>Debit note</th><th>Date</th>${noOrder ? '' : '<th>Vendor</th><th>Order</th>'}<th>Reason</th><th class="num">Short</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+  ${list.map(d => `<tr class="click" data-act="go" data-href="#/d/${d.id}"><td class="b nowrap">${esc(d.dn_no)}</td><td class="nowrap">${fmt(d.dn_date)}</td>${noOrder ? '' : `<td>${esc(vname(d.vendor_id))}</td><td class="nowrap">${esc(IX.order.get(d.order_id)?.doc_no || '')}</td>`}<td>${esc(d.reason)}</td><td class="num nowrap">${(d.lines || []).map(x => qf(x.short_qty) + ' ' + esc(x.uom || '')).join(', ') || '—'}</td><td class="num nowrap">${+d.amount ? inr(d.amount) : '<span class="chip warn">To be valued</span>'}</td><td>${chip(d.status)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No debit notes.</td></tr>'}</tbody></table></div>`;
+}
+function vDns() {
+  const F = UI.F, list = S.dns.filter(d => !F.dstatus || d.status === F.dstatus).reverse();
+  return `<div class="top"><div><h1>Debit notes</h1><div class="sub">Raised on a vendor or contractor for goods short beyond the allowed loss. An approver signs each one off and can revoke it later.</div></div><span class="sp"></span>${expBtn('dns')}</div>
+  <div class="filters">${sel('dstatus', [['', 'All'], ['draft', 'Draft'], ['pending', 'Waiting for approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['revoked', 'Revoked']])}</div><div class="tw">${dnTable(list)}</div>`;
+}
+function vDn(id) {
+  const d = S.dns.find(x => x.id === id); if (!d) return `<div class="empty">This debit note no longer exists. <a class="lk" href="#/dns">Back</a></div>`;
+  const o = IX.order.get(d.order_id), g = d.grn_id ? IX.grn.get(d.grn_id) : null, A = [];
+  const editable = ['draft', 'pending', 'rejected'].includes(d.status) && (can.create('dn') || can.approve('dn'));
+  if (editable) A.push(`<button class="btn" data-act="edit-dn" data-id="${id}">${+d.amount ? 'Edit' : 'Enter value'}</button>`);
+  if (['draft', 'rejected'].includes(d.status) && can.create('dn')) A.push(`<button class="btn primary" data-act="status" data-t="debit_notes" data-id="${id}" data-s="pending">Send for approval</button>`);
+  if (d.status === 'pending' && can.approve('dn')) A.push(`<button class="btn ok" data-act="status" data-t="debit_notes" data-id="${id}" data-s="approved" ${+d.amount ? '' : 'data-confirm="This debit note has no amount yet. Approve it at ₹0?"'}>Approve</button>`, `<button class="btn" data-act="reject" data-t="debit_notes" data-id="${id}">Reject</button>`);
+  if (d.status === 'approved' && can.approve('dn')) A.push(`<button class="btn danger-ghost" data-act="revoke" data-id="${id}">Revoke</button>`);
+  if (d.status === 'draft' && !d.auto && (can.del() || d.created_by === S.me.id)) A.push(`<button class="btn danger-ghost" data-act="del" data-t="debit_notes" data-id="${id}" data-back="#/dns" data-confirm="Delete ${esc(d.dn_no)} for good?">Delete</button>`);
+  A.push(`<button class="btn" data-act="print" data-k="dn" data-id="${id}">Print / PDF</button>`);
+  return `<div class="dochead"><a class="btn sm ghost" href="#/dns">← Debit notes</a><h1>${esc(d.dn_no)}</h1>${chip(d.status)}${d.auto ? '<span class="chip">Raised on short receipt</span>' : ''}<span class="sp"></span><div class="acts">${A.join('')}</div></div>
+  ${d.status === 'revoked' ? `<div class="badbox" style="margin:0 0 12px">Revoked by ${esc(pname(d.revoked_by))} on ${fmtT(d.revoked_at)}: ${esc(d.revoke_reason || '')}</div>` : ''}${d.status === 'rejected' ? `<div class="badbox" style="margin:0 0 12px">Rejected by ${esc(pname(d.decided_by))}: ${esc(d.decision_note || '')}</div>` : ''}
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>On</span><b>${esc(vname(d.vendor_id))}</b></div><div><span>Order</span><b>${o ? olink(o) : '—'}</b></div><div><span>Receipt</span><b>${g ? `<a class="lk" href="#/g/${g.id}">${esc(g.grn_no)}</a>` : '—'}</b></div><div><span>Date</span><b>${fmt(d.dn_date)}</b></div><div><span>Amount</span><b>${+d.amount ? inr(d.amount) : 'Not valued yet'}</b></div>${d.decided_by ? `<div><span>${d.status === 'rejected' ? 'Rejected by' : 'Approved by'}</span><b>${esc(pname(d.decided_by))}</b><span>${fmtT(d.decided_at)}</span></div>` : ''}</div><p class="note" style="margin:12px 0 0">${esc(d.reason)}</p></div>
+  <div class="card"><h2>What is being debited</h2><div class="tw" style="border:0"><table><thead><tr><th>Item</th><th>Style</th><th class="num">Planned</th><th class="num">Least acceptable</th><th class="num">Received</th><th class="num">Short</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>
+  ${(d.lines || []).map(x => `<tr><td class="b">${esc(x.item)}</td><td>${esc(x.style || '—')}</td><td class="num">${x.plan_qty != null ? qf(x.plan_qty) : '—'}</td><td class="num">${x.allowed_min != null ? qf(x.allowed_min) : '—'}</td><td class="num">${x.received != null ? qf(x.received) : '—'}</td><td class="num b nowrap">${qf(x.short_qty)} ${esc(x.uom || '')}</td><td class="num">${+x.rate ? inr(x.rate) : '—'}</td><td class="num">${+x.amount ? inr(x.amount) : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No lines.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ---------- invoices ---------- */
+function invTable(list, noOrder) {
+  return `<div class="tw" style="border:0"><table><thead><tr><th>Invoice</th><th>Date</th>${noOrder ? '' : '<th>Vendor</th><th>Order</th>'}<th class="num">Taxable</th><th class="num">Tax</th><th class="num">Total</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(i => { const o = IX.order.get(i.order_id); return `<tr><td class="b">${esc(i.invoice_no)}</td><td class="nowrap">${fmt(i.invoice_date)}</td>${noOrder ? '' : `<td>${esc(o ? vname(o.vendor_id) : '')}</td><td class="nowrap">${o ? olink(o) : ''}</td>`}<td class="num">${inr(i.taxable)}</td><td class="num">${inr(i.tax)}</td><td class="num b">${inr(i.total)}</td><td class="nowrap">${fmt(i.due_date)}</td><td>${chip(i.status)}</td><td class="num">${can.create('invoice') ? `<button class="btn sm" data-act="edit-invoice" data-id="${i.id}">Edit</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">No invoices.</td></tr>'}</tbody></table></div>`;
+}
+function vInvoices() {
+  const open = S.invoices.filter(i => i.status === 'open'), dn = S.dns.filter(d => d.status === 'approved' && open.some(i => i.order_id === d.order_id));
+  return `<div class="top"><div><h1>Invoices</h1><div class="sub">Vendor and contractor bills, set against the order they belong to.</div></div><span class="sp"></span>${expBtn('invoices')}${can.create('invoice') ? '<button class="btn primary" data-act="new-invoice">Add invoice</button>' : ''}</div>
+  <div class="tiles"><div class="tile"><div class="k">Open invoices</div><div class="v">${open.length}</div><div class="s">${inr(open.reduce((s, i) => s + (+i.total), 0))}</div></div><div class="tile"><div class="k">Approved debit notes on them</div><div class="v">${inr(dn.reduce((s, d) => s + (+d.amount), 0))}</div><div class="s">to deduct before paying</div></div></div>
+  <div class="tw">${invTable(S.invoices.slice().reverse())}</div>`;
+}
+
+/* ---------- vendors and items ---------- */
+function vMasters() {
+  const tab = UI.F.mtab, m = can.masters();
+  return `<div class="top"><div><h1>Vendors &amp; items</h1><div class="sub">Vendors are shared with Production. Billing details here go on printed orders.</div></div><span class="sp"></span>${expBtn(tab)}${m ? `<button class="btn primary" data-act="${tab === 'vendors' ? 'new-vendor' : 'new-item'}">${tab === 'vendors' ? 'Add vendor' : 'Add item'}</button>` : ''}</div>
+  <div class="tabs"><button class="${tab === 'vendors' ? 'on' : ''}" data-act="mtab" data-t="vendors">Vendors and contractors</button><button class="${tab === 'items' ? 'on' : ''}" data-act="mtab" data-t="items">Items</button></div>
+  ${tab === 'vendors' ? `<div class="tw"><table><thead><tr><th>Name</th><th>Does</th><th>Contact</th><th>Phone</th><th>City</th><th>GSTIN</th><th>State</th><th class="num">Open orders</th><th></th></tr></thead><tbody>
+  ${S.vendors.map(v => { const d = IX.vdet.get(v.id) || {}; return `<tr><td class="b">${esc(v.name)}${v.active ? '' : ' <span class="chip">Inactive</span>'}</td><td>${esc(v.kind)}</td><td>${esc(v.contact_person || '—')}</td><td>${esc(v.phone || '—')}</td><td>${esc(v.city || '—')}</td><td>${esc(d.gstin || '—')}</td><td>${esc(d.state || '—')}</td><td class="num">${S.orders.filter(o => o.vendor_id === v.id && o.status === 'approved').length}</td><td class="num">${m ? `<button class="btn sm" data-act="edit-vendor" data-id="${v.id}">Edit</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">No vendors yet.</td></tr>'}</tbody></table></div>`
+  : `<div class="tw"><table><thead><tr><th>Item</th><th>Code</th><th>Unit</th><th>HSN</th><th class="num">GST</th><th class="num">Usual rate</th><th></th></tr></thead><tbody>
+  ${S.items.map(i => `<tr><td class="b">${esc(i.name)}${i.active ? '' : ' <span class="chip">Inactive</span>'}</td><td>${esc(i.code || '—')}</td><td>${esc(i.uom)}</td><td>${esc(i.hsn || '—')}</td><td class="num">${qf(i.gst_pct)}%</td><td class="num">${+i.rate ? inr(i.rate) : '—'}</td><td class="num">${m ? `<button class="btn sm" data-act="edit-item" data-id="${i.id}">Edit</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No items yet. Add the fabrics and job-work services you order, with their HSN and GST, so orders fill themselves in.</td></tr>'}</tbody></table></div>`}`;
+}
+
+/* ---------- settings ---------- */
+function vSettings() {
+  const c = S.settings.company || {}, px = S.settings.prefix || {};
+  const acc = p => p.role === 'admin' ? 'Everything, plus settings and audit log' : p.role === 'manager' ? 'Make and approve everything' : p.role === 'viewer' ? 'View only' :
+    [p.can_create.length ? 'Makes: ' + p.can_create.map(k => DOC[k][1]).join(', ') : null, p.can_approve.length ? 'Approves: ' + p.can_approve.map(k => DOC[k][1]).join(', ') : null, p.can_masters ? 'Vendors & items' : null, p.can_export ? 'Export' : null, p.can_delete ? 'Delete' : null, p.can_ask ? 'Ask' : null].filter(Boolean).join(' · ') || 'View only';
+  return `<div class="top"><div><h1>Settings</h1><div class="sub">Stages and allowed loss, printed details, numbering, and who can do what.</div></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="hd"><h2>Stages and allowed loss</h2><span class="sp"></span><button class="btn sm" data-act="new-stage">Add stage</button></div>
+  <p class="note">A new order copies the stage's allowed loss onto each line. On the final receipt, anything short beyond it is debited to the vendor or contractor.</p>
+  <div class="tw" style="border:0"><table><thead><tr><th>Order</th><th>Stage</th><th>How it is done</th><th>Goes in</th><th>Comes out</th><th class="num">Allowed loss</th><th>Loss is called</th><th></th></tr></thead><tbody>
+  ${S.stages.map(s => `<tr><td>${s.seq}</td><td class="b">${esc(s.name)}${s.active ? '' : ' <span class="chip">Off</span>'}</td><td>${MODE_NAME[s.mode]}</td><td>${esc(s.in_uom)}</td><td>${esc(s.out_uom)}</td><td class="num">${qf(s.loss_pct)}%</td><td>${esc(s.loss_label)}</td><td class="num"><button class="btn sm" data-act="edit-stage" data-id="${s.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="grid g2" style="margin-bottom:14px"><div class="card"><div class="hd"><h2>Printed on documents</h2><span class="sp"></span><button class="btn sm" data-act="edit-company">Edit</button></div>
+    <div class="kv"><div><span>Name</span><b>${esc(c.legal_name || c.name || '—')}</b></div><div><span>GSTIN</span><b>${esc(c.gstin || '—')}</b></div><div><span>State</span><b>${esc(c.state || '—')}</b></div><div><span>Phone</span><b>${esc(c.phone || '—')}</b></div></div><p class="small mute" style="margin:10px 0 0;white-space:pre-wrap">${esc(c.address || 'No address yet.')}</p></div>
+  <div class="card"><div class="hd"><h2>Numbering and rules</h2><span class="sp"></span><button class="btn sm" data-act="edit-rules">Edit</button></div>
+    <div class="kv">${['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => `<div><span>${k === 'lot' ? 'Lot' : DOC[k][1]}</span><b>${esc(px[k] || k.toUpperCase())}/yy-yy/0001</b></div>`).join('')}<div><span>Usual GST</span><b>${qf(S.settings.default_gst ?? 5)}%</b></div><div><span>Approve own documents</span><b>${S.settings.self_approval === false ? 'Not allowed' : 'Allowed'}</b></div></div></div></div>
+  <div class="card"><div class="hd"><h2>People and access</h2></div><p class="note">Who can open Manufacturing is ticked in Mulmul Home, under Admin. What each person can do here is set below. Founders and Threads admins are always admins.</p>
+  <div class="tw" style="border:0"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can do</th><th>Pages</th><th></th></tr></thead><tbody>
+  ${S.people.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}${p.threads_admin ? ' <span class="chip">Threads admin</span>' : ''}</td><td class="small">${esc(acc(p))}</td><td class="small">${p.role === 'admin' || !p.pages ? 'All' : p.pages.map(k => (PAGES.find(x => x[0] === k) || [k, k])[1]).join(', ') || 'None'}</td><td class="num">${p.threads_admin ? '' : `<button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Nobody has been given Manufacturing yet.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ---------- audit log ---------- */
+const TBL = { lots: 'Lot', orders: 'Order', order_lines: 'Order line', grns: 'GRN', grn_lines: 'GRN line', invoices: 'Invoice', debit_notes: 'Debit note', items: 'Item', stages: 'Stage', vendor_details: 'Vendor details', access: 'Access', settings: 'Setting' };
+const fld = k => (k[0].toUpperCase() + k.slice(1)).replace(/_/g, ' ');
+const aval = v => v == null || v === '' ? 'blank' : typeof v === 'object' ? (Array.isArray(v) && v.every(x => typeof x !== 'object') ? (v.join(', ') || 'none') : 'details') : String(v);
+function auditWhat(r) {
+  if (r.action === 'sign_in') return 'Signed in'; if (r.action === 'export') return 'Exported ' + (r.label || '');
+  const t = TBL[r.table_name] || r.table_name;
+  if (r.action === 'insert') return `Added ${t.toLowerCase()}`; if (r.action === 'delete') return `Deleted ${t.toLowerCase()}`;
+  const ch = r.changes || {};
+  if (ch.status) return `${t}: ${aval(ch.status[0])} → ${aval(ch.status[1])}` + (ch.decision_note && ch.decision_note[1] ? ` (${ch.decision_note[1]})` : '') + (ch.revoke_reason && ch.revoke_reason[1] ? ` (${ch.revoke_reason[1]})` : '');
+  return `${t}: ` + Object.keys(ch).filter(k => !['decided_by', 'revoked_by'].includes(k)).map(k => `${fld(k)} ${aval(ch[k][0])} → ${aval(ch[k][1])}`).join('; ');
+}
+async function loadAudit(reset) {
+  const A = UI.audit; if (A.loading) return; A.loading = true; if (reset) A.rows = [];
+  try {
+    let qy = sb.from('mfg_audit_log').select('*').order('id', { ascending: false }).range(A.rows.length, A.rows.length + 199);
+    if (A.table) qy = A.table === 'sign_in' || A.table === 'export' ? qy.eq('action', A.table) : qy.eq('table_name', A.table);
+    if (A.q) qy = qy.or(`label.ilike.%${A.q.replace(/[%,()]/g, ' ')}%,user_email.ilike.%${A.q.replace(/[%,()]/g, ' ')}%`);
+    const d = await q(qy); A.rows = A.rows.concat(d); A.more = d.length === 200; A.loaded = true;
+  } catch (e) { toast(e.message, true); }
+  A.loading = false; if (route().name === 'audit') render();
+}
+function vAudit() {
+  const A = UI.audit;
+  return `<div class="top"><div><h1>Audit log</h1><div class="sub">Every change, who made it and when. Nothing here can be edited.</div></div><span class="sp"></span>${expBtn('audit')}</div>
+  <div class="filters"><input type="search" data-a="q" placeholder="Search document or person" value="${esc(A.q)}"><select data-a="table"><option value="">Everything</option>${Object.entries(TBL).map(([k, v]) => `<option value="${k}" ${A.table === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="sign_in" ${A.table === 'sign_in' ? 'selected' : ''}>Sign-ins</option><option value="export" ${A.table === 'export' ? 'selected' : ''}>Exports</option></select></div>
+  <div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Document</th><th>What changed</th></tr></thead><tbody>${A.rows.map(r => `<tr><td class="nowrap">${fmtT(r.at)}</td><td class="small">${esc(r.user_email || '—')}</td><td class="b">${esc(r.label || '—')}</td><td class="small">${esc(auditWhat(r))}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">${A.loading ? 'Loading…' : 'Nothing yet.'}</td></tr>`}</tbody></table></div>
+  ${A.more ? '<div style="text-align:center;margin-top:12px"><button class="btn" data-act="audit-more">Show more</button></div>' : ''}`;
+}
+
+/* ---------- pop-up forms ---------- */
+let MODAL = null;
+function closeModal() { $('#modal-root').innerHTML = ''; MODAL = null; }
+function fieldHtml(f) {
+  const cls = f.full || f.type === 'textarea' || f.type === 'checks' ? 'full' : '', v = f.value ?? '';
+  let ctl;
+  if (f.type === 'select') ctl = `<select name="${f.name}" ${f.required ? 'required' : ''}>${f.options.map(o => `<option value="${esc(o[0])}" ${String(v) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  else if (f.type === 'textarea') ctl = `<textarea name="${f.name}" rows="${f.rows || 2}">${esc(v)}</textarea>`;
+  else if (f.type === 'checks') ctl = `<div class="checks">${f.options.map(o => `<label><input type="checkbox" name="${f.name}" value="${esc(o[0])}" ${(v || []).includes(o[0]) ? 'checked' : ''}>${esc(o[1])}</label>`).join('')}</div>`;
+  else if (f.type === 'checkbox') ctl = `<div class="checks"><label><input type="checkbox" name="${f.name}" ${v ? 'checked' : ''}>${esc(f.text || 'Yes')}</label></div>`;
+  else ctl = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.type === 'number' ? 'step="any" min="0"' : ''} placeholder="${esc(f.placeholder || '')}">`;
+  return `<label class="${cls}">${esc(f.label)}${ctl}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</label>`;
+}
+// extra: more HTML under the fields (the line editor). collect: reads it back when the form is sent.
+function formModal({ title, fields, submit, submitLabel = 'Save', note, wide, extra = '', collect, onInput }) {
+  $('#modal-root').innerHTML = `<div class="modal-bg"><form class="modal ${wide ? 'wide' : ''}" id="mform"><header><h3>${esc(title)}</h3><button type="button" class="x" data-act="modal-close">×</button></header>
+  <div class="mbody">${note ? `<p class="note">${esc(note)}</p>` : ''}<div class="fgrid">${fields.map(fieldHtml).join('')}</div><div id="mextra">${extra}</div></div>
+  <footer><span class="sp"></span><button type="button" class="btn ghost" data-act="modal-close">Cancel</button><button class="btn primary" type="submit">${esc(submitLabel)}</button></footer></form></div>`;
+  MODAL = { submit, fields, collect, onInput };
+  const first = $('#mform input:not([type=checkbox]),#mform select'); if (first) first.focus();
+  if (onInput) onInput();
+}
+function readForm(form, fields) {
+  const v = {};
+  for (const f of fields) {
+    if (f.type === 'checks') v[f.name] = $$(`[name="${f.name}"]:checked`, form).map(x => x.value);
+    else if (f.type === 'checkbox') v[f.name] = form.querySelector(`[name="${f.name}"]`).checked;
+    else { let x = form.querySelector(`[name="${f.name}"]`).value.trim(); v[f.name] = f.type === 'number' ? (x === '' ? 0 : +x) : (x === '' ? null : x); }
+  }
+  return v;
+}
+const vendorOpts = (none) => [['', none || 'Choose…'], ...S.vendors.filter(v => v.active).map(v => [v.id, `${v.name} (${v.kind})`])];
+const one = async p => { const d = await q(p); if (!d || !d.length) throw new Error('You do not have the right to do this.'); return d[0]; };
+
+function lotForm(l) {
+  const fields = [{ name: 'description', label: 'Fabric', required: true, full: true, value: l?.description, placeholder: 'e.g. Cotton mulmul 60s greige' },
+    { name: 'item_id', label: 'Item (optional)', type: 'select', value: l?.item_id || '', options: [['', '— none —'], ...S.items.filter(i => i.active).map(i => [i.id, i.name])] },
+    { name: 'color', label: 'Colour', value: l?.color }, { name: 'base_qty', label: 'Quantity', type: 'number', value: l?.base_qty ?? '' }, { name: 'uom', label: 'Unit', value: l?.uom || 'mtr', required: true },
+    { name: 'lot_date', label: 'Date', type: 'date', value: l?.lot_date || todayISO(), required: true }, { name: 'collection_id', label: 'Collection (optional)', type: 'select', value: l?.collection_id || '', options: [['', '— none —'], ...S.collections.map(c => [c.id, c.name])] },
+    { name: 'notes', label: 'Notes', type: 'textarea', value: l?.notes }];
+  formModal({ title: l ? `Edit ${l.lot_no}` : 'New lot', fields, note: l ? '' : 'The lot number is given automatically. After saving, start the fabric purchase order from the lot page.',
+    submit: async v => { v.item_id = v.item_id ? +v.item_id : null; v.collection_id = v.collection_id ? +v.collection_id : null;
+      const d = l ? await one(sb.from('mfg_lots').update(v).eq('id', l.id).select()) : await one(sb.from('mfg_lots').insert(v).select());
+      await refresh(true); if (!l) location.hash = '#/lot/' + d.id; } });
+}
+
+/* Order form: header fields plus an editable table of lines. */
+let OF = null;
+const blankLine = sg => ({ style_id: '', item: sg ? (sg.mode === 'purchase' ? '' : sg.name) : '', hsn: '', issue_qty: '', issue_uom: sg?.in_uom || 'mtr', plan_qty: '', uom: sg?.out_uom || 'mtr', loss_pct: sg ? +sg.loss_pct : 0, rate: '', gst_pct: sg && sg.mode === 'inhouse' ? 0 : +(S.settings.default_gst ?? 5), remark: '' });
+function ofLinesHtml() {
+  const sg = IX.stage.get(+OF.stage_id), purchase = sg && sg.mode === 'purchase';
+  const styles = `<option value="">—</option>` + S.styles.map(s => `<option value="${s.id}">${esc(s.style_code + (s.color ? ' ' + s.color : ''))}</option>`).join('');
+  return `<div class="hd" style="display:flex;align-items:center;margin-top:14px"><b>Lines</b><span class="sp"></span><button type="button" class="btn sm" data-act="of-add">Add line</button></div>
+  <div class="lwrap"><table class="lines"><thead><tr><th style="min-width:150px">Item / work</th><th style="min-width:140px">Style (optional)</th>${purchase ? '' : '<th>Material given</th><th>Unit</th>'}<th>${purchase ? 'Quantity' : 'Planned back'}</th><th>Unit</th><th>Loss %</th><th>Rate ₹</th><th>GST %</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+  ${OF.lines.map((l, i) => `<tr data-i="${i}"><td><input data-k="item" value="${esc(l.item)}" list="itemlist" required></td><td><select data-k="style_id">${styles.replace(`value="${l.style_id}"`, `value="${l.style_id}" selected`)}</select></td>
+    ${purchase ? '' : `<td class="n"><input data-k="issue_qty" type="number" step="any" min="0" value="${esc(l.issue_qty)}"></td><td class="u"><input data-k="issue_uom" value="${esc(l.issue_uom)}"></td>`}
+    <td class="n"><input data-k="plan_qty" type="number" step="any" min="0" value="${esc(l.plan_qty)}" required></td><td class="u"><input data-k="uom" value="${esc(l.uom)}" required></td><td class="p"><input data-k="loss_pct" type="number" step="any" min="0" max="99" value="${esc(l.loss_pct)}"></td>
+    <td class="n"><input data-k="rate" type="number" step="any" min="0" value="${esc(l.rate)}"></td><td class="p"><input data-k="gst_pct" type="number" step="any" min="0" value="${esc(l.gst_pct)}"></td><td class="num nowrap" data-amt></td><td class="x">${OF.lines.length > 1 ? `<button type="button" class="btn sm ghost" data-act="of-del" data-i="${i}" title="Remove line">×</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <datalist id="itemlist">${S.items.filter(i => i.active).map(i => `<option value="${esc(i.name)}">`).join('')}</datalist>
+  <div class="sumrow" id="ofsum"></div><div id="ofhint"></div>`;
+}
+function ofSync() {
+  const f = $('#mform'); if (!f || !OF) return;
+  for (const k of ['lot_id', 'stage_id', 'vendor_id', 'gst_mode']) { const el = f.querySelector(`[name="${k}"]`); if (el) OF[k] = el.value; }
+  $$('.lines tbody tr', f).forEach(tr => { const l = OF.lines[+tr.dataset.i]; $$('[data-k]', tr).forEach(inp => l[inp.dataset.k] = inp.value); });
+}
+function ofTotals() {
+  ofSync(); let st = 0, tx = 0;
+  $$('.lines tbody tr').forEach(tr => { const l = OF.lines[+tr.dataset.i], a = Math.round((+l.plan_qty || 0) * (+l.rate || 0) * 100) / 100; st += a; tx += Math.round(a * (+l.gst_pct || 0)) / 100; tr.querySelector('[data-amt]').textContent = a ? inr(a) : '—'; });
+  if (OF.gst_mode === 'none') tx = 0;
+  $('#ofsum').innerHTML = st ? `<span>Subtotal <b>${inr(st)}</b></span>${OF.gst_mode === 'intra' ? `<span>CGST <b>${inr(tx / 2)}</b></span><span>SGST <b>${inr(tx / 2)}</b></span>` : OF.gst_mode === 'inter' ? `<span>IGST <b>${inr(tx)}</b></span>` : ''}<span>Total <b>${inr(st + tx)}</b></span>` : '';
+  const sg = IX.stage.get(+OF.stage_id), av = OF.lot_id && sg ? available(+OF.lot_id, sg.id) : null, giving = OF.lines.reduce((s, l) => s + (+l.issue_qty || 0), 0);
+  const mine = OF.id ? (IX.linesBy.get(OF.id) || []).reduce((s, l) => s + (+l.issue_qty), 0) : 0;
+  $('#ofhint').innerHTML = av && sg.mode !== 'purchase' ? `<div class="${giving > av.left + mine + 0.0005 ? 'badbox' : 'note'}" style="margin-top:10px">${esc(av.prev.sg.name)} has handed over ${qf(av.recv)} ${esc(av.prev.uom)} on this lot; ${qf(av.left + mine)} is free to give out. ${giving > av.left + mine + 0.0005 ? `You are giving ${qf(giving)}, which is more than that.` : ''}</div>` : '';
+}
+function orderForm(o, preset = {}) {
+  const mk = ['po', 'jwo', 'mo'].filter(can.create);
+  const stages = S.stages.filter(s => (s.active && mk.includes(MODE_DOC[s.mode])) || (o && s.id === o.stage_id));
+  if (!stages.length) return toast('You do not have the right to make orders.', true);
+  // On a lot with no stage picked, offer the first stage that has not been started yet.
+  const nextUp = !o && preset.lot && !preset.stage ? (ledger(+preset.lot).find(x => x.state === 'none' && stages.includes(x.sg)) || {}).sg : null;
+  const sg0 = IX.stage.get(o ? o.stage_id : +preset.stage) || nextUp || stages[0];
+  OF = { id: o?.id || null, lot_id: String(o?.lot_id || preset.lot || ''), stage_id: String(sg0.id), vendor_id: String(o?.vendor_id || ''), gst_mode: o?.gst_mode || (sg0.mode === 'inhouse' ? 'none' : 'intra'),
+    lines: o ? (IX.linesBy.get(o.id) || []).map(l => ({ ...l, style_id: l.style_id || '', hsn: l.hsn || '', remark: l.remark || '' })) : [blankLine(sg0)] };
+  if (!o) { const av = OF.lot_id ? available(+OF.lot_id, sg0.id) : null, lot = IX.lot.get(+OF.lot_id), l = OF.lines[0];
+    if (sg0.mode === 'purchase' && lot) { l.item = lot.description; l.plan_qty = lot.base_qty || ''; l.uom = lot.uom; const it = IX.item.get(lot.item_id); if (it) { l.hsn = it.hsn || ''; l.gst_pct = +it.gst_pct; l.rate = +it.rate || ''; } }
+    else if (av && av.left > 0) { l.issue_qty = av.left; l.issue_uom = av.prev.uom; if (sg0.out_uom === av.prev.uom) l.plan_qty = av.left; } }
+  const lots = S.lots.filter(l => l.status === 'open' || l.id === +OF.lot_id).reverse();
+  const fields = [{ name: 'lot_id', label: 'Lot', type: 'select', required: true, value: OF.lot_id, options: [['', 'Choose…'], ...lots.map(l => [l.id, `${l.lot_no} · ${l.description}`])] },
+    { name: 'stage_id', label: 'Stage', type: 'select', value: OF.stage_id, options: stages.map(s => [s.id, `${s.name} · ${DOC[MODE_DOC[s.mode]][1]}`]), hint: o ? 'The stage of a saved order stays as it is.' : 'The stage decides whether this is a PO, a JWO or an MO.' },
+    { name: 'vendor_id', label: 'Vendor / contractor', type: 'select', value: OF.vendor_id, options: vendorOpts('In-house, no contractor') },
+    { name: 'gst_mode', label: 'GST', type: 'select', value: OF.gst_mode, options: [['intra', 'Same state: CGST + SGST'], ['inter', 'Other state: IGST'], ['none', 'No GST']] },
+    { name: 'doc_date', label: 'Date', type: 'date', required: true, value: o?.doc_date || todayISO() }, { name: 'due_date', label: 'Due back by', type: 'date', value: o?.due_date || '' },
+    { name: 'notes', label: 'Notes', type: 'textarea', value: o?.notes }, { name: 'terms', label: 'Terms printed on the document', type: 'textarea', rows: 3, value: o ? o.terms : (sg0.mode === 'inhouse' ? '' : S.settings.po_terms) }];
+  formModal({ title: o ? `Edit ${o.doc_no}` : 'New order', wide: true, fields, extra: ofLinesHtml(), submitLabel: 'Save as draft', onInput: ofTotals,
+    note: 'Saved as a draft. It reaches the vendor or the floor only after you send it for approval and an approver signs it off.',
+    submit: async v => {
+      ofSync(); const sg = IX.stage.get(+v.stage_id), d = MODE_DOC[sg.mode];
+      if (!v.lot_id) throw new Error('Choose a lot.');
+      if (d !== 'mo' && !v.vendor_id) throw new Error(`A ${DOC[d][1]} needs a vendor.`);
+      const rows = OF.lines.map(l => ({ style_id: l.style_id ? +l.style_id : null, item: String(l.item || '').trim(), hsn: l.hsn || null, issue_qty: sg.mode === 'purchase' ? 0 : (+l.issue_qty || 0), issue_uom: String(l.issue_uom || sg.in_uom).trim(), plan_qty: +l.plan_qty || 0, uom: String(l.uom || sg.out_uom).trim(), loss_pct: +l.loss_pct || 0, rate: +l.rate || 0, gst_pct: +l.gst_pct || 0, remark: l.remark || null, id: l.id }));
+      if (rows.some(r => !r.item || !(r.plan_qty > 0))) throw new Error('Every line needs an item and a quantity above zero.');
+      const head = { lot_id: +v.lot_id, vendor_id: v.vendor_id ? +v.vendor_id : null, gst_mode: v.gst_mode, doc_date: v.doc_date, due_date: v.due_date, notes: v.notes, terms: v.terms };
+      let id = OF.id;
+      if (id) await one(sb.from('mfg_orders').update(head).eq('id', id).select());
+      else id = (await one(sb.from('mfg_orders').insert({ ...head, doc_type: d, stage_id: sg.id }).select())).id;
+      const keep = rows.filter(r => r.id).map(r => r.id), gone = (IX.linesBy.get(id) || []).filter(l => !keep.includes(l.id)).map(l => l.id);
+      if (gone.length) await q(sb.from('mfg_order_lines').delete().in('id', gone));
+      for (const r of rows) { const { id: lid, ...body } = r; if (lid) await q(sb.from('mfg_order_lines').update(body).eq('id', lid)); }
+      const add = rows.filter(r => !r.id).map(({ id: _, ...b }) => ({ ...b, order_id: id })); if (add.length) await q(sb.from('mfg_order_lines').insert(add));
+      OF = null; await refresh(true); location.hash = '#/o/' + id;
+    } });
+}
+
+function grnForm(order, g) {
+  const open = S.orders.filter(o => o.status === 'approved');
+  if (!order && !g) {
+    if (!open.length) return toast('There is no approved, open order to receive against.', true);
+    return formModal({ title: 'Receive goods', fields: [{ name: 'order_id', label: 'Against which order', type: 'select', full: true, options: open.reverse().map(o => [o.id, `${o.doc_no} · ${IX.stage.get(o.stage_id)?.name} · ${vname(o.vendor_id)}`]) }], submitLabel: 'Next', submit: async v => { setTimeout(() => grnForm(IX.order.get(+v.order_id)), 0); } });
+  }
+  const o = order || IX.order.get(g.order_id), ls = IX.linesBy.get(o.id) || [], old = new Map((g ? IX.glinesBy.get(g.id) || [] : []).map(x => [x.order_line_id, x]));
+  const fields = [{ name: 'grn_date', label: 'Received on', type: 'date', required: true, value: g?.grn_date || todayISO() }, { name: 'challan_no', label: 'Challan number', value: g?.challan_no },
+    { name: 'is_final', label: 'Is this the last receipt?', type: 'checkbox', text: 'Yes, nothing more will come against this order', value: g ? g.is_final : true }, { name: 'notes', label: 'Notes', type: 'textarea', value: g?.notes }];
+  const upd = () => { const ent = new Map(); $$('#grnl tr[data-l]').forEach(tr => ent.set(+tr.dataset.l, (+tr.querySelector('[data-k=received_qty]').value || 0) - (+tr.querySelector('[data-k=rejected_qty]').value || 0)));
+    const fin = $('#mform [name=is_final]').checked, pre = fin ? shortPreview(o, ent) : [];
+    $('#grnhint').innerHTML = pre.length ? `<div class="${o.vendor_id ? 'warnbox' : 'badbox'}">Short beyond the allowed loss: ${pre.map(x => `${qf(x.short)} ${esc(x.l.uom)} of ${esc(x.l.item)}${x.l.style_id ? ' (' + esc(sname(x.l.style_id)) + ')' : ''}`).join(', ')}. ${o.vendor_id ? `When this is approved, a debit note is raised on ${esc(vname(o.vendor_id))}.` : 'In-house work: recorded as loss, no debit note.'}</div>` : fin ? '<div class="note" style="margin-top:10px">Within the allowed loss. Approving this closes the order.</div>' : '<div class="note" style="margin-top:10px">Part receipt. The order stays open for more.</div>'; };
+  const extra = `<div class="lwrap" style="margin-top:14px"><table class="lines"><thead><tr><th>Item</th><th>Style</th><th class="num">Planned</th><th class="num">Least acceptable</th><th class="num">Already in</th><th>Received now</th><th>Rejected</th><th style="min-width:140px">Remark</th></tr></thead><tbody id="grnl">
+  ${ls.map(l => { const x = old.get(l.id) || {}; return `<tr data-l="${l.id}"><td class="b">${esc(l.item)}</td><td>${esc(sname(l.style_id) || '—')}</td><td class="num nowrap">${qf(l.plan_qty)} ${esc(l.uom)}</td><td class="num">${qf(minOk(l))}</td><td class="num">${qf(got(l))}</td><td class="n"><input data-k="received_qty" type="number" step="any" min="0" value="${esc(x.received_qty ?? '')}"></td><td class="n"><input data-k="rejected_qty" type="number" step="any" min="0" value="${esc(x.rejected_qty ?? '')}"></td><td><input data-k="remark" value="${esc(x.remark || '')}"></td></tr>`; }).join('')}</tbody></table></div><div id="grnhint"></div>`;
+  formModal({ title: g ? `Edit ${g.grn_no}` : `Receive against ${o.doc_no}`, wide: true, fields, extra, submitLabel: 'Save as draft', onInput: upd, note: `${DOC[o.doc_type][0]} · ${IX.stage.get(o.stage_id)?.name} · ${vname(o.vendor_id)}. Enter what actually arrived. Rejected pieces are not counted as received.`,
+    submit: async v => {
+      const rows = $$('#grnl tr[data-l]').map(tr => ({ order_line_id: +tr.dataset.l, received_qty: +tr.querySelector('[data-k=received_qty]').value || 0, rejected_qty: +tr.querySelector('[data-k=rejected_qty]').value || 0, remark: tr.querySelector('[data-k=remark]').value.trim() || null }));
+      if (rows.some(r => r.rejected_qty > r.received_qty)) throw new Error('Rejected cannot be more than received.');
+      if (!v.is_final && !rows.some(r => r.received_qty > 0)) throw new Error('Enter a received quantity on at least one line.');
+      let id = g?.id;
+      if (id) { await one(sb.from('mfg_grns').update(v).eq('id', id).select()); await q(sb.from('mfg_grn_lines').delete().eq('grn_id', id)); }
+      else id = (await one(sb.from('mfg_grns').insert({ ...v, order_id: o.id }).select())).id;
+      await q(sb.from('mfg_grn_lines').insert(rows.map(r => ({ ...r, grn_id: id }))));
+      await refresh(true); location.hash = '#/g/' + id;
+    } });
+}
+
+function invoiceForm(i, order) {
+  const os = S.orders.filter(o => o.vendor_id && (['approved', 'closed'].includes(o.status) || (i && o.id === i.order_id))).reverse();
+  if (!os.length) return toast('Invoices are added against an approved order with a vendor.', true);
+  const fields = [{ name: 'order_id', label: 'Order', type: 'select', full: true, value: i?.order_id || order?.id || os[0].id, options: os.map(o => [o.id, `${o.doc_no} · ${vname(o.vendor_id)} · ${inr(o.grand_total)}`]) },
+    { name: 'invoice_no', label: 'Invoice number', required: true, value: i?.invoice_no }, { name: 'invoice_date', label: 'Invoice date', type: 'date', required: true, value: i?.invoice_date || todayISO() },
+    { name: 'taxable', label: 'Taxable amount ₹', type: 'number', value: i?.taxable ?? order?.subtotal ?? '' }, { name: 'tax', label: 'GST ₹', type: 'number', value: i?.tax ?? order?.tax_total ?? '' },
+    { name: 'due_date', label: 'Pay by', type: 'date', value: i?.due_date || '' }, { name: 'status', label: 'Status', type: 'select', value: i?.status || 'open', options: [['open', 'Open'], ['paid', 'Paid'], ['cancelled', 'Cancelled']] },
+    { name: 'notes', label: 'Notes', type: 'textarea', value: i?.notes }];
+  formModal({ title: i ? `Edit invoice ${i.invoice_no}` : 'Add invoice', fields, note: 'The total is taxable plus GST. Approved debit notes on the same order are deducted from what is payable.',
+    submit: async v => { v.order_id = +v.order_id; v.total = Math.round((v.taxable + v.tax) * 100) / 100;
+      if (i) await one(sb.from('mfg_invoices').update(v).eq('id', i.id).select()); else await one(sb.from('mfg_invoices').insert(v).select()); await refresh(true); } });
+}
+
+function dnForm(d, order) {
+  const o = order || IX.order.get(d.order_id), auto = d && d.auto;
+  let L = d ? (d.lines || []).map(x => ({ ...x })) : (IX.linesBy.get(o.id) || []).map(l => ({ order_line_id: l.id, item: l.item, style: sname(l.style_id) || null, uom: l.uom, plan_qty: +l.plan_qty, allowed_min: minOk(l), received: got(l), short_qty: Math.max(0, r3(minOk(l) - got(l))), rate: 0, amount: 0 }));
+  const upd = () => { let t = 0; $$('#dnl tr[data-i]').forEach(tr => { const s = +tr.querySelector('[data-k=short_qty]').value || 0, r = +tr.querySelector('[data-k=rate]').value || 0, a = Math.round(s * r * 100) / 100; tr.querySelector('[data-amt]').textContent = a ? inr(a) : '—'; t += a; }); $('#dnsum').innerHTML = `<span>Debit note total <b>${inr(t)}</b></span>`; };
+  const extra = `<div class="lwrap" style="margin-top:14px"><table class="lines"><thead><tr><th>Item</th><th>Style</th><th class="num">Least acceptable</th><th class="num">Received</th><th>Short</th><th>Unit</th><th>Rate ₹ per unit</th><th class="num">Amount</th></tr></thead><tbody id="dnl">
+  ${L.map((x, i) => `<tr data-i="${i}"><td class="b">${esc(x.item)}</td><td>${esc(x.style || '—')}</td><td class="num">${x.allowed_min != null ? qf(x.allowed_min) : '—'}</td><td class="num">${x.received != null ? qf(x.received) : '—'}</td><td class="n"><input data-k="short_qty" type="number" step="any" min="0" value="${esc(x.short_qty)}" ${auto ? 'readonly' : ''}></td><td>${esc(x.uom || '')}</td><td class="n"><input data-k="rate" type="number" step="any" min="0" value="${esc(+x.rate || '')}"></td><td class="num nowrap" data-amt></td></tr>`).join('')}</tbody></table></div><div class="sumrow" id="dnsum"></div>`;
+  formModal({ title: d ? `${d.dn_no}: value and reason` : `Raise a debit note on ${vname(o.vendor_id)}`, wide: true, extra, onInput: upd, submitLabel: d ? 'Save' : 'Save as draft',
+    note: auto ? 'The short quantities come from the approved receipt and cannot be changed. Enter the rate to charge per unit.' : `Against ${o.doc_no}. Enter what is short and the rate to charge per unit.`,
+    fields: [{ name: 'dn_date', label: 'Date', type: 'date', required: true, value: d?.dn_date || todayISO() }, { name: 'reason', label: 'Reason', required: true, value: d?.reason || '', placeholder: 'e.g. 2 pieces short on stitching' }],
+    submit: async v => {
+      const lines = $$('#dnl tr[data-i]').map(tr => { const x = L[+tr.dataset.i], s = auto ? +x.short_qty : (+tr.querySelector('[data-k=short_qty]').value || 0), r = +tr.querySelector('[data-k=rate]').value || 0; return { ...x, short_qty: s, rate: r, amount: Math.round(s * r * 100) / 100 }; }).filter(x => x.short_qty > 0);
+      if (!lines.length) throw new Error('Nothing is short on this debit note.');
+      const body = { ...v, lines, amount: Math.round(lines.reduce((s, x) => s + x.amount, 0) * 100) / 100 };
+      let id = d?.id;
+      if (id) await one(sb.from('mfg_debit_notes').update(body).eq('id', id).select()); else id = (await one(sb.from('mfg_debit_notes').insert({ ...body, order_id: o.id, vendor_id: o.vendor_id }).select())).id;
+      await refresh(true); location.hash = '#/d/' + id;
+    } });
+}
+
+const VKINDS = ['Fabric', 'Dyeing', 'Printing', 'Embroidery', 'Trims', 'Stitching', 'Other'].map(k => [k, k]);
+function vendorForm(v0) {
+  const d = v0 ? IX.vdet.get(v0.id) || {} : {};
+  const fields = [{ name: 'name', label: 'Name', required: true, value: v0?.name }, { name: 'kind', label: 'Does', type: 'select', value: v0?.kind || 'Other', options: VKINDS }, { name: 'contact_person', label: 'Contact person', value: v0?.contact_person }, { name: 'phone', label: 'Phone', value: v0?.phone }, { name: 'city', label: 'City', value: v0?.city },
+    { name: 'active', label: 'Active', type: 'checkbox', text: 'Can be chosen on new orders', value: v0 ? v0.active : true },
+    { name: 'gstin', label: 'GSTIN', value: d.gstin }, { name: 'pan', label: 'PAN', value: d.pan }, { name: 'state', label: 'State', value: d.state }, { name: 'email', label: 'Email', value: d.email }, { name: 'payment_terms', label: 'Payment terms', value: d.payment_terms, placeholder: 'e.g. 30 days' }, { name: 'address', label: 'Billing address', type: 'textarea', value: d.address }];
+  formModal({ title: v0 ? `Edit ${v0.name}` : 'Add vendor', fields, note: 'Vendors are shared with Production: a change here shows there too.',
+    submit: async v => { const { gstin, pan, state, email, payment_terms, address, ...base } = v;
+      const row = v0 ? await one(sb.from('prod_vendors').update(base).eq('id', v0.id).select()) : await one(sb.from('prod_vendors').insert(base).select());
+      await one(sb.from('mfg_vendor_details').upsert({ vendor_id: row.id, gstin, pan, state, email, payment_terms, address }).select()); await refresh(true); } });
+}
+function itemForm(i) {
+  const fields = [{ name: 'name', label: 'Name', required: true, full: true, value: i?.name }, { name: 'code', label: 'Code', value: i?.code }, { name: 'uom', label: 'Unit', required: true, value: i?.uom || 'mtr' }, { name: 'hsn', label: 'HSN / SAC', value: i?.hsn },
+    { name: 'gst_pct', label: 'GST %', type: 'number', value: i?.gst_pct ?? (S.settings.default_gst ?? 5) }, { name: 'rate', label: 'Usual rate ₹', type: 'number', value: i?.rate ?? '' }, { name: 'active', label: 'Active', type: 'checkbox', text: 'Offered on new orders', value: i ? i.active : true }];
+  formModal({ title: i ? `Edit ${i.name}` : 'Add item', fields, submit: async v => { if (i) await one(sb.from('mfg_items').update(v).eq('id', i.id).select()); else await one(sb.from('mfg_items').insert(v).select()); await refresh(true); } });
+}
+function stageForm(s) {
+  const fields = [{ name: 'name', label: 'Stage name', required: true, value: s?.name }, { name: 'seq', label: 'Order in the flow', type: 'number', value: s?.seq ?? ((S.stages[S.stages.length - 1]?.seq || 0) + 10), hint: 'Lower numbers come first.' },
+    { name: 'mode', label: 'How it is done', type: 'select', full: true, value: s?.mode || 'inhouse', options: Object.entries(MODE_NAME) }, { name: 'in_uom', label: 'Unit going in', required: true, value: s?.in_uom || 'mtr' }, { name: 'out_uom', label: 'Unit coming out', required: true, value: s?.out_uom || 'mtr' },
+    { name: 'loss_pct', label: 'Allowed loss %', type: 'number', value: s?.loss_pct ?? 0 }, { name: 'loss_label', label: 'Loss is called', value: s?.loss_label || 'Loss', placeholder: 'e.g. Shrinkage' }, { name: 'active', label: 'In use', type: 'checkbox', text: 'Offered on new orders', value: s ? s.active : true }];
+  formModal({ title: s ? `Edit ${s.name}` : 'Add stage', fields, note: s ? 'Changing the allowed loss affects new orders only. Orders already made keep the figure they were made with.' : '',
+    submit: async v => { if (v.loss_pct >= 100) throw new Error('Allowed loss must be under 100%.');
+      if (s) await one(sb.from('mfg_stages').update(v).eq('id', s.id).select()); else await one(sb.from('mfg_stages').insert({ ...v, key: v.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36) }).select()); await refresh(true); } });
+}
+const saveSetting = (key, value) => one(sb.from('mfg_settings').upsert({ key, value }).select());
+function companyForm() {
+  const c = S.settings.company || {};
+  formModal({ title: 'Printed on documents', fields: [{ name: 'legal_name', label: 'Registered name', full: true, value: c.legal_name || c.name }, { name: 'gstin', label: 'GSTIN', value: c.gstin }, { name: 'state', label: 'State', value: c.state }, { name: 'phone', label: 'Phone', value: c.phone }, { name: 'email', label: 'Email', value: c.email }, { name: 'address', label: 'Address', type: 'textarea', rows: 3, value: c.address }],
+    submit: async v => { await saveSetting('company', { ...c, ...v, name: v.legal_name || c.name }); await refresh(true); } });
+}
+function rulesForm() {
+  const px = S.settings.prefix || {};
+  formModal({ title: 'Numbering and rules', note: 'Numbers run as PREFIX/26-27/0001 and restart every April.', fields: [...['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => ({ name: 'px_' + k, label: (k === 'lot' ? 'Lot' : DOC[k][0]) + ' prefix', required: true, value: px[k] || k.toUpperCase() })),
+    { name: 'default_gst', label: 'Usual GST %', type: 'number', value: S.settings.default_gst ?? 5 }, { name: 'self_approval', label: 'Approving your own documents', type: 'checkbox', text: 'An approver may approve a document they made themselves', value: S.settings.self_approval !== false },
+    { name: 'po_terms', label: 'Usual terms on a PO or JWO', type: 'textarea', rows: 4, value: S.settings.po_terms }],
+    submit: async v => { await saveSetting('prefix', Object.fromEntries(['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => [k, v['px_' + k].toUpperCase().replace(/[^A-Z0-9-]/g, '')])));
+      await saveSetting('default_gst', v.default_gst); await saveSetting('self_approval', v.self_approval); await saveSetting('po_terms', v.po_terms || ''); await refresh(true); } });
+}
+function userForm(p) {
+  const fields = [{ name: 'role', label: 'Role', type: 'select', full: true, value: p.role || 'viewer', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can make and approve everything'], ['admin', 'Admin: everything + settings and audit log']] },
+    { name: 'can_create', label: 'Member can make', type: 'checks', value: p.can_create || [], options: DOCS_C }, { name: 'can_approve', label: 'Member can approve', type: 'checks', value: p.can_approve || [], options: DOCS_A, hint: 'Approving a debit note includes revoking it.' },
+    { name: 'can_masters', label: 'Vendors & items', type: 'checkbox', text: 'Add and edit vendors and items', value: p.can_masters }, { name: 'can_export', label: 'Export', type: 'checkbox', text: 'Download lists as Excel files', value: p.can_export },
+    { name: 'can_delete', label: 'Delete', type: 'checkbox', text: 'Delete drafts, cancelled documents and lots', value: p.can_delete }, { name: 'can_ask', label: 'Ask', type: 'checkbox', text: 'Use the Ask button', value: p.can_ask },
+    { name: 'pages', label: 'Pages this person can open', type: 'checks', value: p.pages || PAGES.map(x => x[0]), options: PAGES, hint: 'Admins always see every page, plus Settings and the Audit log.' }];
+  formModal({ title: `Access for ${p.full_name || p.email}`, note: `${p.email}. To remove this person from Manufacturing altogether, untick it for them in Mulmul Home.`, fields,
+    submit: async v => { if (v.pages.length === PAGES.length) v.pages = null; await one(sb.from('mfg_access').upsert({ user_id: p.id, ...v }).select()); await refresh(true); } });
+}
+
+/* ---------- status changes ---------- */
+async function setStatus(table, id, status, extra = {}) {
+  try { await one(sb.from('mfg_' + table).update({ status, ...extra }).eq('id', id).select('id')); await refresh(true);
+    toast({ pending: 'Sent for approval', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', draft: 'Back to draft', closed: 'Closed', revoked: 'Revoked' }[status] || 'Saved');
+    if (table === 'grns' && status === 'approved') { const dn = S.dns.find(d => d.grn_id === id); if (dn) toast(`Approved. Debit note ${dn.dn_no} raised and waiting for approval.`); }
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- export ---------- */
+function loadXlsx() { return window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('x')); document.head.appendChild(s); }); }
+async function download(name, rows) {
+  if (!rows.length) return toast('There is nothing to export.', true);
+  const file = `${name} ${todayISO()}`;
+  try { await loadXlsx(); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name.slice(0, 30)); XLSX.writeFile(wb, file + '.xlsx'); }
+  catch (_) { const cols = Object.keys(rows[0]), cell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\n')], { type: 'text/csv' })); a.download = file + '.csv'; a.click(); }
+  sb.from('mfg_audit_log').insert({ action: 'export', user_id: S.me.id, user_email: S.me.email, label: `${name} (${rows.length} rows)` }).then(() => {});
+  toast('Exported');
+}
+const orderRows = list => list.flatMap(o => (IX.linesBy.get(o.id) || [{}]).map(l => ({ 'Order': o.doc_no, 'Type': DOC[o.doc_type][1], 'Status': STATUS[o.status][0], 'Date': o.doc_date, 'Due': o.due_date || '', 'Lot': IX.lot.get(o.lot_id)?.lot_no || '', 'Stage': IX.stage.get(o.stage_id)?.name || '', 'Vendor': vname(o.vendor_id),
+  'Item': l.item || '', 'Style': sname(l.style_id), 'Material given': +l.issue_qty || 0, 'Given unit': l.issue_uom || '', 'Planned': +l.plan_qty || 0, 'Unit': l.uom || '', 'Allowed loss %': +l.loss_pct || 0, 'Least acceptable': l.id ? minOk(l) : 0, 'Received': l.id ? got(l) : 0, 'Short': l.id && o.status === 'closed' ? Math.max(0, r3(minOk(l) - got(l))) : 0, 'Rate': +l.rate || 0, 'GST %': +l.gst_pct || 0, 'Amount': +l.amount || 0, 'Order total': +o.grand_total || 0, 'Made by': pname(o.created_by), 'Approved by': o.status === 'rejected' ? '' : pname(o.decided_by) })));
+const EXPORTS = {
+  lots: () => ['Lots', S.lots.flatMap(l => ledger(l.id).map(x => ({ 'Lot': l.lot_no, 'Date': l.lot_date, 'Fabric': l.description, 'Colour': l.color || '', 'Lot quantity': +l.base_qty, 'Unit': l.uom, 'Lot status': l.status, 'Stage': x.sg.name, 'Stage status': { none: 'Not started', open: 'In work', done: 'Done' }[x.state], 'Material given': r3(x.issued), 'Planned': r3(x.planned), 'Received': r3(x.recv), 'Out unit': x.uom, 'Loss': x.loss ?? '', 'Loss %': x.lossPct ?? '', 'Allowed loss %': +x.sg.loss_pct, 'Over the limit': x.short })))],
+  orders: () => ['Orders', orderRows(filteredOrders())],
+  grns: () => ['Goods received', S.grns.flatMap(g => { const o = IX.order.get(g.order_id); return (IX.glinesBy.get(g.id) || []).map(x => { const l = IX.line.get(x.order_line_id) || {}; return { 'GRN': g.grn_no, 'Date': g.grn_date, 'Status': STATUS[g.status][0], 'Final': g.is_final ? 'Yes' : 'No', 'Order': o?.doc_no || '', 'Vendor': o ? vname(o.vendor_id) : '', 'Lot': IX.lot.get(o?.lot_id)?.lot_no || '', 'Challan': g.challan_no || '', 'Item': l.item || '', 'Style': sname(l.style_id), 'Planned': +l.plan_qty || 0, 'Received': +x.received_qty, 'Rejected': +x.rejected_qty, 'Accepted': x.received_qty - x.rejected_qty, 'Unit': l.uom || '', 'Remark': x.remark || '', 'Entered by': pname(g.created_by), 'Approved by': g.status === 'approved' ? pname(g.decided_by) : '' }; }); })],
+  dns: () => ['Debit notes', S.dns.flatMap(d => (d.lines || []).map(x => ({ 'Debit note': d.dn_no, 'Date': d.dn_date, 'Status': STATUS[d.status][0], 'Vendor': vname(d.vendor_id), 'Order': IX.order.get(d.order_id)?.doc_no || '', 'GRN': IX.grn.get(d.grn_id)?.grn_no || '', 'Reason': d.reason, 'Item': x.item, 'Style': x.style || '', 'Short': +x.short_qty, 'Unit': x.uom || '', 'Rate': +x.rate || 0, 'Amount': +x.amount || 0, 'Note total': +d.amount, 'Approved by': d.decided_by ? pname(d.decided_by) : '', 'Revoked by': d.revoked_by ? pname(d.revoked_by) : '', 'Revoke reason': d.revoke_reason || '' })))],
+  invoices: () => ['Invoices', S.invoices.map(i => { const o = IX.order.get(i.order_id), dn = (IX.dnsBy.get(i.order_id) || []).filter(d => d.status === 'approved').reduce((s, d) => s + (+d.amount), 0); return { 'Invoice': i.invoice_no, 'Date': i.invoice_date, 'Vendor': o ? vname(o.vendor_id) : '', 'Order': o?.doc_no || '', 'Taxable': +i.taxable, 'GST': +i.tax, 'Total': +i.total, 'Pay by': i.due_date || '', 'Status': STATUS[i.status][0], 'Approved debit notes on the order': dn }; })],
+  vendors: () => ['Vendors', S.vendors.map(v => { const d = IX.vdet.get(v.id) || {}; return { 'Name': v.name, 'Does': v.kind, 'Contact': v.contact_person || '', 'Phone': v.phone || '', 'City': v.city || '', 'GSTIN': d.gstin || '', 'PAN': d.pan || '', 'State': d.state || '', 'Email': d.email || '', 'Payment terms': d.payment_terms || '', 'Address': d.address || '', 'Active': v.active ? 'Yes' : 'No' }; })],
+  items: () => ['Items', S.items.map(i => ({ 'Name': i.name, 'Code': i.code || '', 'Unit': i.uom, 'HSN': i.hsn || '', 'GST %': +i.gst_pct, 'Usual rate': +i.rate, 'Active': i.active ? 'Yes' : 'No' }))],
+  audit: () => ['Audit log', UI.audit.rows.map(r => ({ 'When': fmtT(r.at), 'Who': r.user_email || '', 'Document': r.label || '', 'What changed': auditWhat(r) }))],
+};
+function doExport(k) {
+  if (!can.exp()) return toast('You do not have the right to export.', true);
+  if (k.startsWith('lot:')) { const id = +k.slice(4), l = IX.lot.get(id); return download(l.lot_no.replace(/\//g, '-'), orderRows((IX.ordersByLot.get(id) || []))); }
+  const [name, rows] = EXPORTS[k](); download(name, rows);
+}
+
+/* ---------- print ---------- */
+function printDoc(kind, id) {
+  const c = S.settings.company || {}, P = $('#print');
+  const head = (title, no, date) => `<div class="ph"><div><h1>${esc(c.legal_name || c.name || 'Shop Mulmul')}</h1><pre>${esc(c.address || '')}</pre>${c.gstin ? `<div>GSTIN: ${esc(c.gstin)}${c.state ? ' · ' + esc(c.state) : ''}</div>` : ''}${c.phone || c.email ? `<div>${esc([c.phone, c.email].filter(Boolean).join(' · '))}</div>` : ''}</div><div style="text-align:right"><h1>${esc(title)}</h1><div><b>${esc(no)}</b></div><div>${fmt(date)}</div></div></div>`;
+  const party = (o, label) => { const v = IX.vendor.get(o.vendor_id), d = IX.vdet.get(o.vendor_id) || {}; return `<div><b>${label}</b>${v ? `${esc(v.name)}<pre>${esc(d.address || v.city || '')}</pre>${d.gstin ? `GSTIN: ${esc(d.gstin)}` : ''}${d.state ? ` · ${esc(d.state)}` : ''}${v.phone ? `<div>${esc(v.contact_person ? v.contact_person + ' · ' : '')}${esc(v.phone)}</div>` : ''}` : 'In-house'}</div>`; };
+  const sign = `<div class="sig"><span>Prepared by</span><span>Approved by</span><span>Received by</span></div>`;
+  if (kind === 'order') {
+    const o = IX.order.get(id), ls = IX.linesBy.get(id) || [], sg = IX.stage.get(o.stage_id), lot = IX.lot.get(o.lot_id), purchase = sg.mode === 'purchase', priced = ls.some(l => +l.rate > 0);
+    P.innerHTML = head(DOC[o.doc_type][0], o.doc_no, o.doc_date) + (o.status !== 'approved' && o.status !== 'closed' ? `<div style="border:1px solid #000;padding:4px 8px;margin-top:8px;display:inline-block"><b>${esc(STATUS[o.status][0].toUpperCase())}</b>: not a valid order until approved</div>` : '') +
+      `<div class="pg">${party(o, o.doc_type === 'mo' ? 'To (contractor)' : 'To')}<div><b>Details</b>Lot: ${esc(lot?.lot_no || '')} · ${esc(lot?.description || '')}${lot?.color ? ', ' + esc(lot.color) : ''}<br>Stage: ${esc(sg.name)}<br>Due back by: ${fmt(o.due_date)}${o.decided_by && ['approved', 'closed'].includes(o.status) ? `<br>Approved by: ${esc(pname(o.decided_by))}` : ''}</div></div>
+      <table><thead><tr><th>#</th><th>Item / work</th><th>Style</th>${priced ? '<th>HSN</th>' : ''}${purchase ? '' : '<th class="r">Material given</th>'}<th class="r">${purchase ? 'Quantity' : 'To come back'}</th>${purchase ? '' : '<th class="r">Allowed loss</th>'}${priced ? '<th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th>' : ''}</tr></thead><tbody>
+      ${ls.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item)}${l.remark ? '<br>' + esc(l.remark) : ''}</td><td>${esc(sname(l.style_id))}</td>${priced ? `<td>${esc(l.hsn || '')}</td>` : ''}${purchase ? '' : `<td class="r">${+l.issue_qty ? qf(l.issue_qty) + ' ' + esc(l.issue_uom) : ''}</td>`}<td class="r">${qf(l.plan_qty)} ${esc(l.uom)}</td>${purchase ? '' : `<td class="r">${qf(l.loss_pct)}% (at least ${qf(minOk(l))})</td>`}${priced ? `<td class="r">${inr(l.rate)}</td><td class="r">${o.gst_mode === 'none' ? '' : qf(l.gst_pct) + '%'}</td><td class="r">${inr(l.amount)}</td>` : ''}</tr>`).join('')}</tbody></table>
+      ${priced ? `<table class="tot"><tr><td>Subtotal</td><td class="r">${inr(o.subtotal)}</td></tr>${o.gst_mode === 'intra' ? `<tr><td>CGST</td><td class="r">${inr(o.tax_total / 2)}</td></tr><tr><td>SGST</td><td class="r">${inr(o.tax_total / 2)}</td></tr>` : o.gst_mode === 'inter' ? `<tr><td>IGST</td><td class="r">${inr(o.tax_total)}</td></tr>` : ''}<tr><th>Total</th><th class="r">${inr(o.grand_total)}</th></tr></table>` : ''}
+      ${o.notes ? `<p><b>Notes:</b> ${esc(o.notes)}</p>` : ''}${o.terms ? `<p style="margin-bottom:0"><b>Terms</b></p><pre>${esc(o.terms)}</pre>` : ''}${sign}`;
+  } else if (kind === 'grn') {
+    const g = IX.grn.get(id), o = IX.order.get(g.order_id), gl = IX.glinesBy.get(id) || [];
+    P.innerHTML = head('Goods received note', g.grn_no, g.grn_date) + `<div class="pg">${party(o, 'Received from')}<div><b>Details</b>Against: ${esc(o.doc_no)} (${esc(IX.stage.get(o.stage_id)?.name)})<br>Lot: ${esc(IX.lot.get(o.lot_id)?.lot_no || '')}<br>Challan: ${esc(g.challan_no || '—')}<br>Status: ${esc(STATUS[g.status][0])}${g.is_final ? ' · final receipt' : ' · part receipt'}</div></div>
+      <table><thead><tr><th>#</th><th>Item</th><th>Style</th><th class="r">Planned</th><th class="r">Received</th><th class="r">Rejected</th><th class="r">Accepted</th><th>Remark</th></tr></thead><tbody>${gl.map((x, i) => { const l = IX.line.get(x.order_line_id) || {}; return `<tr><td>${i + 1}</td><td>${esc(l.item)}</td><td>${esc(sname(l.style_id))}</td><td class="r">${qf(l.plan_qty)} ${esc(l.uom)}</td><td class="r">${qf(x.received_qty)}</td><td class="r">${qf(x.rejected_qty)}</td><td class="r">${qf(x.received_qty - x.rejected_qty)}</td><td>${esc(x.remark || '')}</td></tr>`; }).join('')}</tbody></table>${g.notes ? `<p><b>Notes:</b> ${esc(g.notes)}</p>` : ''}${sign}`;
+  } else {
+    const d = S.dns.find(x => x.id === id), o = IX.order.get(d.order_id);
+    P.innerHTML = head('Debit note', d.dn_no, d.dn_date) + (d.status !== 'approved' ? `<div style="border:1px solid #000;padding:4px 8px;margin-top:8px;display:inline-block"><b>${esc(STATUS[d.status][0].toUpperCase())}</b></div>` : '') + `<div class="pg">${party(o, 'Debited to')}<div><b>Details</b>Against: ${esc(o.doc_no)} (${esc(IX.stage.get(o.stage_id)?.name)})<br>Receipt: ${esc(IX.grn.get(d.grn_id)?.grn_no || '—')}<br>Lot: ${esc(IX.lot.get(o.lot_id)?.lot_no || '')}</div></div><p><b>Reason:</b> ${esc(d.reason)}</p>
+      <table><thead><tr><th>#</th><th>Item</th><th>Style</th><th class="r">Least acceptable</th><th class="r">Received</th><th class="r">Short</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${(d.lines || []).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.item)}</td><td>${esc(x.style || '')}</td><td class="r">${x.allowed_min != null ? qf(x.allowed_min) : ''}</td><td class="r">${x.received != null ? qf(x.received) : ''}</td><td class="r">${qf(x.short_qty)} ${esc(x.uom || '')}</td><td class="r">${inr(x.rate)}</td><td class="r">${inr(x.amount)}</td></tr>`).join('')}</tbody></table>
+      <table class="tot"><tr><th>Total debited</th><th class="r">${inr(d.amount)}</th></tr></table>${sign}`;
+  }
+  setTimeout(() => window.print(), 50);
+}
+
+/* ---------- actions ---------- */
+const ACT = {
+  'reload': () => { bootUser = null; boot(S.session); }, 'signout': () => sb.auth.signOut(), 'refresh': () => refresh(), 'theme': () => nextTheme(),
+  'google': () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }).then(({ error }) => error && toast(error.message, true)),
+  'go': el => { location.hash = el.dataset.href; }, 'modal-close': () => { closeModal(); OF = null; },
+  'mtab': el => { UI.F.mtab = el.dataset.t; render(); },
+  'new-lot': () => lotForm(null), 'edit-lot': el => lotForm(IX.lot.get(+el.dataset.id)),
+  'lot-status': async el => { try { await one(sb.from('mfg_lots').update({ status: el.dataset.s }).eq('id', +el.dataset.id).select('id')); await refresh(true); } catch (e) { toast(e.message, true); } },
+  'new-order': el => orderForm(null, { lot: el.dataset.lot, stage: el.dataset.stage }), 'edit-order': el => orderForm(IX.order.get(+el.dataset.id)),
+  'of-add': () => { ofSync(); OF.lines.push(blankLine(IX.stage.get(+OF.stage_id))); $('#mextra').innerHTML = ofLinesHtml(); ofTotals(); },
+  'of-del': el => { ofSync(); OF.lines.splice(+el.dataset.i, 1); $('#mextra').innerHTML = ofLinesHtml(); ofTotals(); },
+  'new-grn': el => grnForm(el.dataset.order ? IX.order.get(+el.dataset.order) : null, null), 'edit-grn': el => grnForm(null, IX.grn.get(+el.dataset.id)),
+  'new-invoice': el => invoiceForm(null, el.dataset.order ? IX.order.get(+el.dataset.order) : null), 'edit-invoice': el => invoiceForm(S.invoices.find(i => i.id === +el.dataset.id)),
+  'new-dn': el => dnForm(null, IX.order.get(+el.dataset.order)), 'edit-dn': el => dnForm(S.dns.find(d => d.id === +el.dataset.id)),
+  'status': el => { if (el.dataset.confirm && !confirm(el.dataset.confirm)) return; setStatus(el.dataset.t, +el.dataset.id, el.dataset.s); },
+  'reject': el => formModal({ title: 'Reject', fields: [{ name: 'decision_note', label: 'Why is it being rejected?', type: 'textarea', value: '' }], submitLabel: 'Reject', submit: async v => { if (!v.decision_note) throw new Error('Give a reason.'); await setStatus(el.dataset.t, +el.dataset.id, 'rejected', v); } }),
+  'revoke': el => formModal({ title: 'Revoke this debit note', note: 'A revoked debit note no longer counts against the vendor. This is recorded with your name and cannot be undone.', fields: [{ name: 'revoke_reason', label: 'Why is it being revoked?', type: 'textarea', value: '' }], submitLabel: 'Revoke', submit: async v => { if (!v.revoke_reason) throw new Error('Give a reason.'); await setStatus('debit_notes', +el.dataset.id, 'revoked', v); } }),
+  'del': async el => { if (!confirm(el.dataset.confirm)) return; try { const d = await q(sb.from('mfg_' + el.dataset.t).delete().eq('id', +el.dataset.id).select('id')); if (!d.length) throw new Error('You do not have the right to delete this.'); location.hash = el.dataset.back; await refresh(true); toast('Deleted'); } catch (e) { toast(e.message, true); } },
+  'print': el => printDoc(el.dataset.k, +el.dataset.id), 'export': el => doExport(el.dataset.k),
+  'new-vendor': () => vendorForm(null), 'edit-vendor': el => vendorForm(IX.vendor.get(+el.dataset.id)), 'new-item': () => itemForm(null), 'edit-item': el => itemForm(IX.item.get(+el.dataset.id)),
+  'new-stage': () => stageForm(null), 'edit-stage': el => stageForm(IX.stage.get(+el.dataset.id)), 'edit-company': companyForm, 'edit-rules': rulesForm,
+  'edit-user': el => userForm(S.people.find(p => p.id === el.dataset.id)),
+  'audit-more': () => loadAudit(false),
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('input,select,textarea,label')) return;
+  const inner = e.target.closest('a[href],button'); const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'go' && inner && inner !== el) return;
+  if (el.tagName === 'A' && el.dataset.act !== 'new-order') return;
+  const fn = ACT[el.dataset.act]; if (fn) fn(el);
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'authform') { const b = e.target.querySelector('button'); b.disabled = true; await authSubmit(e.target); b.disabled = false; return; }
+  if (e.target.id === 'mform' && MODAL) { const b = e.target.querySelector('button[type=submit]'); b.disabled = true; try { const r = await MODAL.submit(readForm(e.target, MODAL.fields)); if (r !== false) closeModal(); } catch (err) { toast(err.message, true); b.disabled = false; } }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.closest('#mform')) {
+    if (OF && el.name === 'stage_id') { ofSync(); const sg = IX.stage.get(+el.value); if (OF.id) { el.value = String(IX.order.get(OF.id).stage_id); OF.stage_id = el.value; return toast('The stage of a saved order cannot be changed. Cancel it and make a new one.', true); }
+      OF.lines = [blankLine(sg)]; const g = $('#mform [name=gst_mode]'); g.value = sg.mode === 'inhouse' ? 'none' : 'intra'; OF.gst_mode = g.value; $('#mform [name=terms]').value = sg.mode === 'inhouse' ? '' : (S.settings.po_terms || '');
+      const av = OF.lot_id ? available(+OF.lot_id, sg.id) : null, lot = IX.lot.get(+OF.lot_id), l = OF.lines[0];
+      if (sg.mode === 'purchase' && lot) { l.item = lot.description; l.plan_qty = lot.base_qty || ''; l.uom = lot.uom; } else if (av && av.left > 0) { l.issue_qty = av.left; l.issue_uom = av.prev.uom; if (sg.out_uom === av.prev.uom) l.plan_qty = av.left; }
+      $('#mextra').innerHTML = ofLinesHtml(); }
+    if (OF && el.dataset.k === 'item') { const it = S.items.find(i => i.name === el.value), tr = el.closest('tr'); if (it && tr) { const set = (k, v) => { const x = tr.querySelector(`[data-k=${k}]`); if (x && (x.value === '' || k === 'gst_pct')) x.value = v; }; set('rate', +it.rate || ''); set('gst_pct', +it.gst_pct); OF.lines[+tr.dataset.i].hsn = it.hsn || ''; } }
+    if (MODAL && MODAL.onInput) MODAL.onInput(); return;
+  }
+  if (el.dataset.f) { UI.F[el.dataset.f] = el.value; return render(); }
+  if (el.dataset.a) { UI.audit[el.dataset.a] = el.value.trim(); return loadAudit(true); }
+});
+document.addEventListener('input', e => { const el = e.target;
+  if (el.closest('#mform')) { if (MODAL && MODAL.onInput) MODAL.onInput(); return; }
+  if (el.dataset.fq) { UI.F[el.dataset.fq] = el.value; clearTimeout(UI.t); UI.t = setTimeout(() => { render(); const n = $(`[data-fq="${el.dataset.fq}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MODAL) { closeModal(); OF = null; } });
+</script>
+</body>
+</html>
