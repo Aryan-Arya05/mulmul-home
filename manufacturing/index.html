@@ -210,15 +210,17 @@ const ICON = {
   appr: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10"/>',
   mast: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   audit: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  stock: '<path d="M3 9l9-5 9 5v10H3z"/><path d="M8 19v-6h8v6"/>',
+  rep: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
 /* ---------- state ---------- */
-const S = { session: null, me: null, settings: {}, stages: [], items: [], vendors: [], vdet: [], collections: [], styles: [], lots: [], orders: [], lines: [], grns: [], glines: [], invoices: [], dns: [], people: [], loadedAt: 0 };
+const S = { session: null, me: null, settings: {}, stages: [], items: [], vendors: [], vdet: [], collections: [], styles: [], lots: [], orders: [], lines: [], grns: [], glines: [], invoices: [], dns: [], people: [], stores: [], balance: [], sreq: [], reports: [], loadedAt: 0 };
 const IX = {};
-const UI = { F: { oq: '', otype: '', ostatus: 'live', lq: '', lstatus: 'open', gstatus: '', dstatus: '', mtab: 'vendors' }, audit: { rows: [], loaded: false, loading: false, more: false, q: '', table: '' } };
-const DOC = { po: ['Purchase order', 'PO'], jwo: ['Job work order', 'JWO'], mo: ['Manufacturing order', 'MO'], grn: ['Goods received note', 'GRN'], invoice: ['Vendor invoice', 'Invoice'], dn: ['Debit note', 'Debit note'] };
+const UI = { F: { oq: '', otype: '', ostatus: 'live', lq: '', lstatus: 'open', gstatus: '', dstatus: '', mtab: 'vendors', stab: 'hand', sstore: '', sq: '' }, moves: { rows: [], loaded: false, loading: false, all: null, allLoading: false }, R: { id: null, name: '', shared: false, ds: 'orders', cols: null, filters: [], group: '', sort: '', dir: 'asc' }, audit: { rows: [], loaded: false, loading: false, more: false, q: '', table: '' } };
+const DOC = { po: ['Purchase order', 'PO'], jwo: ['Job work order', 'JWO'], mo: ['Manufacturing order', 'MO'], grn: ['Goods received note', 'GRN'], invoice: ['Vendor invoice', 'Invoice'], dn: ['Debit note', 'Debit note'], stock: ['Stock change', 'Stock change'] };
 const MODE_DOC = { purchase: 'po', jobwork: 'jwo', inhouse: 'mo' };
 const MODE_NAME = { purchase: 'Bought from a vendor (PO)', jobwork: 'Sent out for job work (JWO)', inhouse: 'Made in-house or by a contractor (MO)' };
 const STATUS = { draft: ['Draft', ''], pending: ['Waiting for approval', 'warn'], approved: ['Approved', 'ok'], rejected: ['Rejected', 'bad'], cancelled: ['Cancelled', ''], closed: ['Closed', 'info'], revoked: ['Revoked', 'bad'], open: ['Open', 'warn'], paid: ['Paid', 'ok'] };
@@ -230,7 +232,7 @@ function reindex() {
   IX.vendor = new Map(S.vendors.map(v => [v.id, v])); IX.vdet = new Map(S.vdet.map(v => [v.vendor_id, v]));
   IX.col = new Map(S.collections.map(c => [c.id, c])); IX.style = new Map(S.styles.map(s => [s.id, s]));
   IX.lot = new Map(S.lots.map(l => [l.id, l])); IX.order = new Map(S.orders.map(o => [o.id, o])); IX.grn = new Map(S.grns.map(g => [g.id, g]));
-  IX.line = new Map(S.lines.map(l => [l.id, l])); IX.person = new Map(S.people.map(p => [p.id, p]));
+  IX.line = new Map(S.lines.map(l => [l.id, l])); IX.person = new Map(S.people.map(p => [p.id, p])); IX.store = new Map(S.stores.map(x => [x.id, x]));
   IX.linesBy = group(S.lines, 'order_id'); IX.grnsBy = group(S.grns, 'order_id'); IX.glinesBy = group(S.glines, 'grn_id');
   IX.invBy = group(S.invoices, 'order_id'); IX.dnsBy = group(S.dns, 'order_id'); IX.ordersByLot = group(S.orders, 'lot_id');
   IX.got = new Map(); IX.coming = new Map();
@@ -242,23 +244,27 @@ const can = {
   admin: () => S.me.role === 'admin', manager: () => ['admin', 'manager'].includes(S.me.role),
   create: d => can.manager() || (S.me.role === 'member' && S.me.can_create.includes(d)),
   approve: d => can.manager() || (S.me.role === 'member' && S.me.can_approve.includes(d)),
-  anyApprove: () => ['po', 'jwo', 'mo', 'grn', 'dn'].some(can.approve),
+  anyApprove: () => ['po', 'jwo', 'mo', 'grn', 'dn', 'stock'].some(can.approve),
   lots: () => can.manager() || (S.me.role === 'member' && ['po', 'jwo', 'mo'].some(d => S.me.can_create.includes(d))),
   masters: () => can.manager() || (S.me.role === 'member' && S.me.can_masters),
+  stock: () => can.manager() || (S.me.role === 'member' && S.me.can_stock),
   exp: () => can.manager() || (S.me.role === 'member' && S.me.can_export),
   del: () => can.admin() || (['member', 'manager'].includes(S.me.role) && S.me.can_delete),
   ask: () => can.manager() || S.me.can_ask,
   page: n => can.admin() || !S.me.pages || S.me.pages.includes(n),
 };
-const PAGES = [['home', 'Dashboard'], ['lots', 'Lots'], ['orders', 'Orders'], ['grns', 'Goods received'], ['dns', 'Debit notes'], ['invoices', 'Invoices'], ['approvals', 'Approvals'], ['masters', 'Vendors & items']];
+const PAGES = [['home', 'Dashboard'], ['lots', 'Lots'], ['orders', 'Orders'], ['grns', 'Goods received'], ['stock', 'Stock'], ['dns', 'Debit notes'], ['invoices', 'Invoices'], ['approvals', 'Approvals'], ['reports', 'Reports'], ['masters', 'Vendors & items']];
 const DOCS_C = [['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders'], ['grn', 'GRNs'], ['invoice', 'Invoices'], ['dn', 'Debit notes']];
-const DOCS_A = [['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders'], ['grn', 'GRNs'], ['dn', 'Debit notes']];
+const DOCS_A = [['po', 'Purchase orders'], ['jwo', 'Job work orders'], ['mo', 'Manufacturing orders'], ['grn', 'GRNs'], ['dn', 'Debit notes'], ['stock', 'Stock changes']];
 const vname = id => id ? ((IX.vendor.get(id) || {}).name || '—') : 'In-house';
 const pname = id => { const p = IX.person.get(id); return p ? (p.full_name || p.email) : (id ? 'Someone' : '—'); };
 const sname = id => { const s = IX.style.get(id); return s ? s.style_code + (s.color ? ' ' + s.color : '') : ''; };
 const minOk = l => r3(l.plan_qty * (1 - l.loss_pct / 100));
 const got = l => r3(IX.got.get(l.id) || 0);
 const olink = o => `<a class="lk" href="#/o/${o.id}">${esc(o.doc_no)}</a>`;
+const stname = id => (IX.store.get(id) || {}).name || '—';
+const defStore = () => (S.stores.find(x => x.active) || {}).id || '';
+const storeOpts = () => S.stores.filter(x => x.active).map(x => [x.id, x.name]);
 const lotlink = id => { const l = IX.lot.get(id); return l ? `<a class="lk" href="#/lot/${l.id}">${esc(l.lot_no)}</a>` : '—'; };
 
 /* ---------- lot ledger: what went in and came out of each stage ---------- */
@@ -283,11 +289,12 @@ function available(lotId, stageId) {
 
 /* ---------- data ---------- */
 async function loadAll() {
-  const [settings, stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people] = await Promise.all([
+  const [settings, stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people, stores, balance, sreq, reports] = await Promise.all([
     q(sb.from('mfg_settings').select('*')), fetchAll('mfg_stages', 'seq'), fetchAll('mfg_items', 'name'), fetchAll('mfg_vendor_details', 'vendor_id'), fetchAll('mfg_lots'), fetchAll('mfg_orders'), fetchAll('mfg_order_lines'),
     fetchAll('mfg_grns'), fetchAll('mfg_grn_lines'), fetchAll('mfg_invoices'), fetchAll('mfg_debit_notes'), fetchAll('prod_vendors', 'name'), fetchAll('prod_collections', 'name', 'id,name'),
-    fetchAll('prod_styles', 'style_code', 'id,style_code,style_name,color,collection_id'), q(sb.rpc('mfg_people'))]);
-  Object.assign(S, { stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people, loadedAt: Date.now() });
+    fetchAll('prod_styles', 'style_code', 'id,style_code,style_name,color,collection_id'), q(sb.rpc('mfg_people')), fetchAll('mfg_stores'), fetchAll('mfg_stock_balance', 'lot_id'),
+    q(sb.from('mfg_stock_requests').select('*').order('id', { ascending: false }).limit(200)), fetchAll('mfg_reports', 'name')]);
+  Object.assign(S, { stages, items, vdet, lots, orders, lines, grns, glines, invoices, dns, vendors, collections, styles, people, stores, balance, sreq, reports, loadedAt: Date.now() }); UI.moves.loaded = false; UI.moves.all = null;
   S.settings = Object.fromEntries(settings.map(r => [r.key, r.value]));
   S.me = (await q(sb.rpc('mfg_me'))) || S.me;
   reindex();
@@ -341,20 +348,21 @@ function pending() {
   for (const o of S.orders) if (o.status === 'pending') out.push({ kind: o.doc_type, no: o.doc_no, href: '#/o/' + o.id, date: o.submitted_at, by: o.created_by, what: `${IX.stage.get(o.stage_id)?.name || ''} · ${vname(o.vendor_id)}`, amt: +o.grand_total || null, mine: can.approve(o.doc_type) });
   for (const g of S.grns) if (g.status === 'pending') { const o = IX.order.get(g.order_id); out.push({ kind: 'grn', no: g.grn_no, href: '#/g/' + g.id, date: g.submitted_at, by: g.created_by, what: `Against ${o ? o.doc_no : ''} · ${o ? vname(o.vendor_id) : ''}`, amt: null, mine: can.approve('grn') }); }
   for (const d of S.dns) if (d.status === 'pending') out.push({ kind: 'dn', no: d.dn_no, href: '#/d/' + d.id, date: d.created_at, by: d.created_by, what: `${vname(d.vendor_id)} · ${d.auto ? 'raised on short receipt' : 'raised by hand'}`, amt: +d.amount || null, mine: can.approve('dn') });
+  for (const x of S.sreq) if (x.status === 'pending') out.push({ kind: 'stock', no: 'Stock change ' + x.id, href: '#/stock/req', date: x.created_at, by: x.created_by, what: reqText(x), amt: null, mine: can.approve('stock') });
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
 /* ---------- shell + router ---------- */
-const route = () => { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/'); return { name: p[0] || 'home', id: p[1] ? +p[1] : null }; };
+const route = () => { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/'); if (p[0] === 'stock' && p[1] === 'req') { UI.F.stab = 'req'; history.replaceState(null, '', '#/stock'); return { name: 'stock', id: null }; } return { name: p[0] || 'home', id: p[1] ? +p[1] : null }; };
 const PARENT = { lot: 'lots', o: 'orders', g: 'grns', d: 'dns' };
 function render() {
   if (!S.me || !S.loadedAt) return;
   const r = route(), mineN = pending().filter(x => x.mine).length;
-  const items = [['home', '', 'Dashboard', 'home'], ['lots', 'lots', 'Lots', 'lot'], ['orders', 'orders', 'Orders', 'ord'], ['grns', 'grns', 'Goods received', 'grn'], ['dns', 'dns', 'Debit notes', 'dn'], ['invoices', 'invoices', 'Invoices', 'inv'], ['approvals', 'approvals', 'Approvals', 'appr'], ['masters', 'masters', 'Vendors & items', 'mast']].filter(i => can.page(i[0]));
+  const items = [['home', '', 'Dashboard', 'home'], ['lots', 'lots', 'Lots', 'lot'], ['orders', 'orders', 'Orders', 'ord'], ['grns', 'grns', 'Goods received', 'grn'], ['stock', 'stock', 'Stock', 'stock'], ['dns', 'dns', 'Debit notes', 'dn'], ['invoices', 'invoices', 'Invoices', 'inv'], ['approvals', 'approvals', 'Approvals', 'appr'], ['reports', 'reports', 'Reports', 'rep'], ['masters', 'masters', 'Vendors & items', 'mast']].filter(i => can.page(i[0]));
   if (can.admin()) items.push(['audit', 'audit', 'Audit log', 'audit'], ['settings', 'settings', 'Settings', 'set']);
   const page = PARENT[r.name] || r.name;
   const allowed = ['audit', 'settings'].includes(page) ? can.admin() : can.page(page);
-  const views = { home: vHome, lots: vLots, lot: vLot, orders: vOrders, o: vOrder, grns: vGrns, g: vGrn, dns: vDns, d: vDn, invoices: vInvoices, approvals: vApprovals, masters: vMasters, settings: vSettings, audit: vAudit };
+  const views = { home: vHome, lots: vLots, lot: vLot, orders: vOrders, o: vOrder, grns: vGrns, g: vGrn, dns: vDns, d: vDn, invoices: vInvoices, stock: vStock, reports: vReports, approvals: vApprovals, masters: vMasters, settings: vSettings, audit: vAudit };
   if (!allowed || !views[r.name]) {
     if (!items.length) { $('#app').innerHTML = `<div class="auth"><div class="box"><h1>No pages assigned</h1><p>Your account is active but no pages have been given to you yet. Ask your admin to tick pages for you in Settings.</p><button class="btn" data-act="signout">Sign out</button></div></div>`; return; }
     if (location.hash !== '#/' + items[0][1]) { location.hash = '#/' + items[0][1]; return; }
@@ -367,9 +375,11 @@ function render() {
     <div class="me"><b>${esc(S.me.full_name || S.me.email)}</b><span>${esc(S.me.role)}</span><br>
     <button class="btn sm" data-act="refresh">Refresh</button> <button class="btn sm ghost" data-act="signout">Sign out</button> <button class="btn sm ghost" data-act="theme">Theme: ${themeName()}</button><br><a href="${HOME_URL}" class="small" title="Mulmul Home: all apps" style="display:inline-block;margin-top:10px">⌂ Mulmul Home</a></div></aside>
     <main class="main"><div class="mtop"><a href="${HOME_URL}" class="btn sm ghost" title="Mulmul Home: all apps" aria-label="Mulmul Home" style="display:inline-flex;padding:6px 8px;color:inherit"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></a><span>Manufacturing</span><span class="sp"></span><button class="btn sm" data-act="refresh" title="Refresh" aria-label="Refresh">↻</button><button class="btn sm ghost" data-act="theme" title="Theme">${themeName()}</button><button class="btn sm ghost" data-act="signout">Sign out</button></div>${body}</main></div>
-    <nav class="bot">${items.filter(i => ['home', 'lots', 'orders', 'grns', 'approvals'].includes(i[0])).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2].split(' ')[0]}</a>`).join('')}<a href="#/${can.admin() ? 'settings' : 'dns'}" class="${on(can.admin() ? 'settings' : 'dns')}">${ico(can.admin() ? 'set' : 'dn')}${can.admin() ? 'Settings' : 'Debit'}</a></nav>`;
+    <nav class="bot">${items.filter(i => ['home', 'lots', 'orders', 'grns', 'stock', 'approvals'].includes(i[0])).slice(0, 5).map(i => `<a href="#/${i[1]}" class="${on(i[0])}">${ico(i[3])}${i[2].split(' ')[0]}</a>`).join('')}<a href="#/${can.admin() ? 'settings' : 'dns'}" class="${on(can.admin() ? 'settings' : 'dns')}">${ico(can.admin() ? 'set' : 'dn')}${can.admin() ? 'Settings' : 'Debit'}</a></nav>`;
   $$('.tw').forEach((n, k) => { if (sc[k]) n.scrollLeft = sc[k]; });
   if (r.name === 'audit' && !UI.audit.loaded && !UI.audit.loading) loadAudit(true);
+  if (r.name === 'stock' && UI.F.stab === 'moves' && !UI.moves.loaded && !UI.moves.loading) loadMoves();
+  if (r.name === 'reports' && UI.R.ds === 'moves' && !UI.moves.all && !UI.moves.allLoading) { UI.moves.allLoading = true; fetchAll('mfg_stock_moves').then(d => { UI.moves.all = d; }, e => { UI.moves.all = []; toast(e.message, true); }).then(() => { UI.moves.allLoading = false; if (route().name === 'reports') render(); }); }
 }
 window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
 window.addEventListener('focus', () => { if (S.loadedAt && Date.now() - S.loadedAt > 180000 && !$('#modal-root').innerHTML) refresh(true); });
@@ -415,6 +425,7 @@ function vLots() {
   ${list.map(l => { const lg = ledger(l.id).filter(x => x.state !== 'none'), last = lg[lg.length - 1]; return `<tr class="click" data-act="go" data-href="#/lot/${l.id}"><td class="b nowrap">${esc(l.lot_no)}</td><td class="nowrap">${fmt(l.lot_date)}</td><td>${esc(l.description)}${l.color ? ` <span class="mute">· ${esc(l.color)}</span>` : ''}</td><td>${esc(IX.col.get(l.collection_id)?.name || '—')}</td><td class="num">${qf(l.base_qty)} ${esc(l.uom)}</td><td>${last ? `${esc(last.sg.name)} <span class="mute small">${last.state === 'done' ? 'done' : 'in work'}</span>` : '<span class="mute">Not started</span>'}</td><td>${chip(l.status)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">No lots match.</td></tr>'}</tbody></table></div>`;
 }
 function vLot(id) {
+  STOCKROWS = [];
   const l = IX.lot.get(id); if (!l) return `<div class="empty">This lot no longer exists. <a class="lk" href="#/lots">Back to lots</a></div>`;
   const lg = ledger(id), orders = (IX.ordersByLot.get(id) || []).slice().sort((a, b) => IX.stage.get(a.stage_id).seq - IX.stage.get(b.stage_id).seq || a.id - b.id);
   const next = lg.find(x => x.state === 'none') || null, open = l.status === 'open';
@@ -423,6 +434,7 @@ function vLot(id) {
   <div class="flow">${lg.map(x => `<div class="st ${x.state}${x.short > 0 ? ' bad' : ''}"><div class="k">${esc(x.sg.name)} ${x.state === 'done' ? '<span class="chip ok">Done</span>' : x.state === 'open' ? '<span class="chip warn">In work</span>' : ''}</div>
     <div class="v">${x.state === 'none' ? '—' : qf(x.recv) + ' ' + esc(x.uom)}</div>
     <div class="s">${x.state === 'none' ? (open && can.create(MODE_DOC[x.sg.mode]) ? `<a class="lk" data-act="new-order" data-lot="${id}" data-stage="${x.sg.id}" href="javascript:void 0">Start ${DOC[MODE_DOC[x.sg.mode]][1]}</a>` : 'Not started') : `${x.issued ? `${qf(x.issued)} ${esc(x.iuom)} given, ` : ''}${qf(x.planned)} ${esc(x.uom)} planned${x.loss != null ? `<br>${x.loss > 0 ? `${qf(x.loss)} ${esc(x.uom)} lost (${qf(x.lossPct)}%), limit ${qf(x.sg.loss_pct)}%` : 'no loss'}${x.short > 0 ? `<br><b>${qf(x.short)} ${esc(x.uom)} over the limit</b>` : ''}` : ''}`}</div></div>`).join('')}</div>
+  ${S.balance.some(b => b.lot_id === id) ? `<div class="card" style="margin-bottom:14px"><h2>Where this lot is now</h2>${balTable(S.balance.filter(b => b.lot_id === id), true)}</div>` : ''}
   <div class="card"><div class="hd"><h2>Documents on this lot</h2><span class="sp"></span>${open && next && can.create(MODE_DOC[next.sg.mode]) ? `<button class="btn primary" data-act="new-order" data-lot="${id}" data-stage="${next.sg.id}">New ${DOC[MODE_DOC[next.sg.mode]][1]} for ${esc(next.sg.name)}</button>` : ''}${open && ['po', 'jwo', 'mo'].some(can.create) ? `<button class="btn" data-act="new-order" data-lot="${id}">Other order</button>` : ''}</div>
   ${orderTable(orders, true)}</div>`;
 }
@@ -457,14 +469,13 @@ function vOrder(id) {
   if (o.status === 'approved' && can.create('grn')) A.push(`<button class="btn primary" data-act="new-grn" data-order="${id}">Receive goods</button>`);
   if (show && o.vendor_id && can.create('invoice')) A.push(`<button class="btn" data-act="new-invoice" data-order="${id}">Add invoice</button>`);
   if (show && o.vendor_id && can.create('dn')) A.push(`<button class="btn" data-act="new-dn" data-order="${id}">Raise debit note</button>`);
-  if (o.status === 'approved' && can.approve(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="closed" data-confirm="Close this order without a final receipt? Nothing more can be received against it and no debit note is raised.">Close</button>`);
-  if (o.status === 'closed' && can.approve(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="approved" data-confirm="Reopen this order so more goods can be received against it?">Reopen</button>`);
+  if (o.status === 'approved' && can.approve(d)) A.push(`<button class="btn" data-act="status" data-t="orders" data-id="${id}" data-s="closed" data-confirm="Close this order without a final receipt? Nothing more can be received against it, no debit note is raised, and material still out on it is written off. This cannot be undone.">Close</button>`);
   if ((['draft', 'rejected', 'pending'].includes(o.status) && can.create(d)) || (o.status === 'approved' && can.approve(d) && !grns.some(g => ['pending', 'approved'].includes(g.status)))) A.push(`<button class="btn danger-ghost" data-act="status" data-t="orders" data-id="${id}" data-s="cancelled" data-confirm="Cancel ${esc(o.doc_no)}?">Cancel order</button>`);
   if (['draft', 'rejected', 'cancelled'].includes(o.status) && (can.del() || (o.status === 'draft' && o.created_by === S.me.id))) A.push(`<button class="btn danger-ghost" data-act="del" data-t="orders" data-id="${id}" data-back="#/orders" data-confirm="Delete ${esc(o.doc_no)} for good?">Delete</button>`);
   A.push(`<button class="btn" data-act="print" data-k="order" data-id="${id}">Print / PDF</button>`);
   return `<div class="dochead"><a class="btn sm ghost" href="#/orders">← Orders</a><h1>${esc(o.doc_no)}</h1>${chip(o.status, 'order')}<span class="mute">${DOC[d][0]}</span><span class="sp"></span><div class="acts">${A.join('')}</div></div>
   ${o.status === 'rejected' ? `<div class="badbox" style="margin:0 0 12px">Rejected by ${esc(pname(o.decided_by))}: ${esc(o.decision_note || '')}. Edit it and send it again.</div>` : ''}
-  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Stage</span><b>${esc(sg.name)}</b></div><div><span>${d === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b>${vd.gstin ? `<span>GSTIN ${esc(vd.gstin)}</span>` : ''}</div><div><span>Date</span><b>${fmt(o.doc_date)}</b></div><div><span>Due</span><b>${fmt(o.due_date)}</b></div>
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Stage</span><b>${esc(sg.name)}</b></div><div><span>${d === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b>${vd.gstin ? `<span>GSTIN ${esc(vd.gstin)}</span>` : ''}</div><div><span>Date</span><b>${fmt(o.doc_date)}</b></div><div><span>Due</span><b>${fmt(o.due_date)}</b></div><div><span>${purchase ? 'Deliver to' : 'Material from'}</span><b>${esc(stname(o.store_id || defStore()))}</b></div>
     <div><span>Made by</span><b>${esc(pname(o.created_by))}</b></div>${o.decided_by ? `<div><span>${o.status === 'rejected' ? 'Rejected by' : 'Approved by'}</span><b>${esc(pname(o.decided_by))}</b><span>${fmtT(o.decided_at)}</span></div>` : ''}</div>${o.notes ? `<p class="note" style="margin:12px 0 0">${esc(o.notes)}</p>` : ''}</div>
   <div class="card"><h2>Lines</h2><div class="tw" style="border:0"><table><thead><tr><th>Item</th><th>Style</th>${purchase ? '' : '<th class="num">Material given</th>'}<th class="num">${purchase ? 'Ordered' : 'Planned back'}</th><th class="num">Allowed loss</th><th class="num">Least acceptable</th>${show ? '<th class="num">Received</th><th class="num">Short</th>' : ''}<th class="num">Rate</th><th class="num">GST</th><th class="num">Amount</th></tr></thead><tbody>
   ${ls.map(l => { const g = got(l), m = minOk(l), short = o.status === 'closed' ? Math.max(0, r3(m - g)) : 0, cm = IX.coming.get(l.id) || 0;
@@ -507,7 +518,7 @@ function vGrn(id) {
   A.push(`<button class="btn" data-act="print" data-k="grn" data-id="${id}">Print / PDF</button>`);
   return `<div class="dochead"><a class="btn sm ghost" href="#/grns">← Goods received</a><h1>${esc(g.grn_no)}</h1>${chip(g.status)}<span class="sp"></span><div class="acts">${A.join('')}</div></div>
   ${g.status === 'rejected' ? `<div class="badbox" style="margin:0 0 12px">Rejected by ${esc(pname(g.decided_by))}: ${esc(g.decision_note || '')}</div>` : ''}
-  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Against</span><b>${olink(o)}</b><span>${DOC[o.doc_type][0]}, ${esc(IX.stage.get(o.stage_id)?.name)}</span></div><div><span>${o.doc_type === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b></div><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Date</span><b>${fmt(g.grn_date)}</b></div><div><span>Challan</span><b>${esc(g.challan_no || '—')}</b></div><div><span>Final receipt</span><b>${g.is_final ? 'Yes' : 'No, more to come'}</b></div>
+  <div class="card" style="margin-bottom:14px"><div class="kv"><div><span>Against</span><b>${olink(o)}</b><span>${DOC[o.doc_type][0]}, ${esc(IX.stage.get(o.stage_id)?.name)}</span></div><div><span>${o.doc_type === 'mo' ? 'Contractor' : 'Vendor'}</span><b>${esc(vname(o.vendor_id))}</b></div><div><span>Lot</span><b>${lotlink(o.lot_id)}</b></div><div><span>Date</span><b>${fmt(g.grn_date)}</b></div><div><span>Challan</span><b>${esc(g.challan_no || '—')}</b></div><div><span>Into store</span><b>${esc(stname(g.store_id || o.store_id || defStore()))}</b></div><div><span>Final receipt</span><b>${g.is_final ? 'Yes' : 'No, more to come'}</b></div>
   <div><span>Entered by</span><b>${esc(pname(g.created_by))}</b></div>${g.decided_by ? `<div><span>${g.status === 'rejected' ? 'Rejected by' : 'Approved by'}</span><b>${esc(pname(g.decided_by))}</b><span>${fmtT(g.decided_at)}</span></div>` : ''}</div>${g.notes ? `<p class="note" style="margin:12px 0 0">${esc(g.notes)}</p>` : ''}
   ${pre.length ? `<div class="${o.vendor_id ? 'warnbox' : 'badbox'}">Short beyond the allowed loss: ${pre.map(x => `${qf(x.short)} ${esc(x.l.uom)} of ${esc(x.l.item)}${x.l.style_id ? ' (' + esc(sname(x.l.style_id)) + ')' : ''}`).join(', ')}. ${o.vendor_id ? `On approval a debit note is raised on ${esc(vname(o.vendor_id))}.` : 'This is in-house work, so it is recorded as loss and no debit note is raised.'}</div>` : ''}
   ${dn ? `<div class="warnbox">Debit note <a class="lk" href="#/d/${dn.id}">${esc(dn.dn_no)}</a> was raised from this receipt. ${chip(dn.status)}</div>` : ''}</div>
@@ -548,10 +559,136 @@ function invTable(list, noOrder) {
   ${list.map(i => { const o = IX.order.get(i.order_id); return `<tr><td class="b">${esc(i.invoice_no)}</td><td class="nowrap">${fmt(i.invoice_date)}</td>${noOrder ? '' : `<td>${esc(o ? vname(o.vendor_id) : '')}</td><td class="nowrap">${o ? olink(o) : ''}</td>`}<td class="num">${inr(i.taxable)}</td><td class="num">${inr(i.tax)}</td><td class="num b">${inr(i.total)}</td><td class="nowrap">${fmt(i.due_date)}</td><td>${chip(i.status)}</td><td class="num">${can.create('invoice') ? `<button class="btn sm" data-act="edit-invoice" data-id="${i.id}">Edit</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">No invoices.</td></tr>'}</tbody></table></div>`;
 }
 function vInvoices() {
+  const dues = vendorDues();
   const open = S.invoices.filter(i => i.status === 'open'), dn = S.dns.filter(d => d.status === 'approved' && open.some(i => i.order_id === d.order_id));
   return `<div class="top"><div><h1>Invoices</h1><div class="sub">Vendor and contractor bills, set against the order they belong to.</div></div><span class="sp"></span>${expBtn('invoices')}${can.create('invoice') ? '<button class="btn primary" data-act="new-invoice">Add invoice</button>' : ''}</div>
   <div class="tiles"><div class="tile"><div class="k">Open invoices</div><div class="v">${open.length}</div><div class="s">${inr(open.reduce((s, i) => s + (+i.total), 0))}</div></div><div class="tile"><div class="k">Approved debit notes on them</div><div class="v">${inr(dn.reduce((s, d) => s + (+d.amount), 0))}</div><div class="s">to deduct before paying</div></div></div>
+  ${dues.length ? `<div class="card" style="margin-bottom:14px"><h2>Vendor dues</h2><div class="tw" style="border:0"><table><thead><tr><th>Vendor</th><th class="num">Open invoices</th><th class="num">Invoiced</th><th class="num">Approved debit notes</th><th class="num">Net due</th><th>Earliest pay-by</th></tr></thead><tbody>${dues.map(x => `<tr><td class="b">${esc(vname(x.v))}</td><td class="num">${x.n}</td><td class="num">${inr(x.inv)}</td><td class="num">${x.dn ? inr(x.dn) : '—'}</td><td class="num b">${inr(x.inv - x.dn)}</td><td class="nowrap">${x.due ? (x.due < todayISO() ? `<span class="chip bad">${fmt(x.due)}</span>` : fmt(x.due)) : '—'}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
   <div class="tw">${invTable(S.invoices.slice().reverse())}</div>`;
+}
+// What is owed to each vendor: open invoices less approved debit notes on the same orders.
+function vendorDues() {
+  const m = new Map();
+  for (const i of S.invoices) { if (i.status !== 'open') continue; const o = IX.order.get(i.order_id); if (!o) continue; let x = m.get(o.vendor_id); if (!x) m.set(o.vendor_id, x = { v: o.vendor_id, n: 0, inv: 0, dn: 0, due: null, orders: new Set() }); x.n++; x.inv += +i.total; x.orders.add(o.id); if (i.due_date && (!x.due || i.due_date < x.due)) x.due = i.due_date; }
+  for (const x of m.values()) x.dn = S.dns.filter(d => d.status === 'approved' && x.orders.has(d.order_id)).reduce((s, d) => s + (+d.amount), 0);
+  return [...m.values()].sort((a, b) => (b.inv - b.dn) - (a.inv - a.dn));
+}
+
+/* ---------- stock ---------- */
+const REASON = { opening: 'Opening stock', purchase: 'Purchase received', issue: 'Given out for work', issue_reversed: 'Order cancelled, material back', receive: 'Received from work', consume: 'Used up or lost in work', transfer: 'Moved between stores', remove: 'Written off', adjust: 'Count correction', return: 'Returned to vendor' };
+const whereOf = b => b.loc === 'store' ? esc(stname(b.store_id)) : b.loc === 'vendor' ? `With ${esc(vname(b.vendor_id))}` : 'On the floor';
+let STOCKROWS = [];
+function balTable(rows, noLot) {
+  const base = STOCKROWS.length; STOCKROWS = STOCKROWS.concat(rows);
+  return `<div class="tw" style="border:0"><table><thead><tr>${noLot ? '' : '<th>Lot</th><th>Material</th>'}<th>Form</th><th>Style</th><th>Where</th><th>Order</th><th class="num">Quantity</th><th>Last movement</th><th></th></tr></thead><tbody>
+  ${rows.map((b, i) => { const l = IX.lot.get(b.lot_id) || {}, o = IX.order.get(b.order_id), k = base + i, neg = +b.qty < 0;
+    return `<tr>${noLot ? '' : `<td class="nowrap">${lotlink(b.lot_id)}</td><td>${esc(l.description || '')}${l.color ? ` <span class="mute">· ${esc(l.color)}</span>` : ''}</td>`}<td>${esc(IX.stage.get(b.stage_id)?.name || '')}</td><td>${esc(sname(b.style_id) || '—')}</td><td>${whereOf(b)}</td><td class="nowrap">${o ? olink(o) : '—'}</td><td class="num b nowrap">${neg ? `<span class="chip bad">${qf(b.qty)} ${esc(b.uom)}</span>` : qf(b.qty) + ' ' + esc(b.uom)}</td><td class="nowrap">${fmt(b.last_move)}</td>
+    <td class="num nowrap">${b.loc === 'store' && can.stock() ? `<button class="btn sm" data-act="stock-act" data-k="transfer" data-i="${k}">Transfer</button> <button class="btn sm" data-act="stock-act" data-k="count" data-i="${k}">Count</button> <button class="btn sm" data-act="stock-act" data-k="remove" data-i="${k}">Write off</button> <button class="btn sm" data-act="stock-act" data-k="return" data-i="${k}">Return</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">Nothing here.</td></tr>`}</tbody></table></div>`;
+}
+const sumBy = (rows, key) => { const m = new Map(); for (const b of rows) { const k = key(b); let x = m.get(k); if (!x) m.set(k, x = {}); x[b.uom] = (x[b.uom] || 0) + (+b.qty); } return m; };
+const uomText = x => Object.entries(x).map(([u, n]) => `${qf(n)} ${esc(u)}`).join(' · ') || '—';
+async function loadMoves() { const M = UI.moves; M.loading = true; try { M.rows = await q(sb.from('mfg_stock_moves').select('*').order('id', { ascending: false }).limit(500)); M.loaded = true; } catch (e) { toast(e.message, true); } M.loading = false; if (route().name === 'stock') render(); }
+function vStock() {
+  STOCKROWS = [];
+  const F = UI.F, tab = F.stab, qq = F.sq.toLowerCase();
+  const match = b => { const l = IX.lot.get(b.lot_id) || {}; return !qq || ((l.lot_no || '') + ' ' + (l.description || '') + ' ' + (l.color || '') + ' ' + sname(b.style_id) + ' ' + (IX.stage.get(b.stage_id)?.name || '')).toLowerCase().includes(qq); };
+  const hand = S.balance.filter(b => b.loc === 'store'), out = S.balance.filter(b => b.loc !== 'store');
+  const byStore = sumBy(hand, b => b.store_id), outVendor = sumBy(out.filter(b => b.loc === 'vendor'), () => 1).get(1) || {}, outFloor = sumBy(out.filter(b => b.loc === 'floor'), () => 1).get(1) || {};
+  const byProc = sumBy(out, b => IX.order.get(b.order_id)?.stage_id);
+  const neg = hand.filter(b => +b.qty < 0).length;
+  if (tab === 'req' && !S.sreq.length && S.settings.stock_approval !== true) UI.F.stab = 'hand';
+  const list = (tab === 'hand' ? hand.filter(b => !F.sstore || String(b.store_id) === F.sstore) : out).filter(match);
+  return `<div class="top"><div><h1>Stock</h1><div class="sub">What is in each store, and what is out with job workers or on the floor. Every movement comes from an approved document or is recorded here by hand.</div></div><span class="sp"></span>${expBtn(tab === 'moves' ? 'moves' : 'stock')}${can.stock() ? '<button class="btn primary" data-act="stock-open">Add opening stock</button>' : ''}</div>
+  <div class="tiles">${S.stores.filter(x => x.active || byStore.has(x.id)).map(x => `<div class="tile"><div class="k">${esc(x.name)}</div><div class="v" style="font-size:19px">${uomText(byStore.get(x.id) || {})}</div><div class="s">in store</div></div>`).join('')}
+    <div class="tile"><div class="k">With job workers</div><div class="v" style="font-size:19px">${uomText(outVendor)}</div><div class="s">on open job work</div></div><div class="tile"><div class="k">On the floor</div><div class="v" style="font-size:19px">${uomText(outFloor)}</div><div class="s">in-house work in progress</div></div></div>
+  ${neg ? `<div class="badbox" style="margin:0 0 12px">${neg} stock ${neg === 1 ? 'line is' : 'lines are'} below zero: more was given out than the store held. Add the opening stock or correct it with a count.</div>` : ''}
+  <div class="tabs"><button class="${tab === 'hand' ? 'on' : ''}" data-act="stab" data-t="hand">In stores</button><button class="${tab === 'out' ? 'on' : ''}" data-act="stab" data-t="out">Out for work</button><button class="${tab === 'moves' ? 'on' : ''}" data-act="stab" data-t="moves">Movements</button>${S.sreq.length || S.settings.stock_approval === true ? `<button class="${tab === 'req' ? 'on' : ''}" data-act="stab" data-t="req">Approval requests${S.sreq.some(x => x.status === 'pending') ? ` (${S.sreq.filter(x => x.status === 'pending').length})` : ''}</button>` : ''}</div>
+  ${S.settings.stock_approval === true ? '<p class="note">Stock changes made here wait for an approver before any stock moves.</p>' : ''}
+  ${tab === 'req' ? `<div class="tw"><table><thead><tr><th>Asked</th><th>By</th><th>Change</th><th>Status</th><th></th></tr></thead><tbody>${S.sreq.map(x => `<tr><td class="nowrap">${fmtT(x.created_at)}</td><td>${esc(pname(x.created_by))}</td><td>${esc(reqText(x))}${x.decision_note ? `<div class="small mute">${esc(x.decision_note)}</div>` : ''}</td><td>${chip(x.status)}${x.decided_by ? `<div class="small mute">${esc(pname(x.decided_by))}</div>` : ''}</td><td class="num nowrap">${x.status === 'pending' && can.approve('stock') ? `<button class="btn sm ok" data-act="req-ok" data-id="${x.id}">Approve</button> <button class="btn sm" data-act="req-no" data-id="${x.id}">Reject</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No requests.</td></tr>'}</tbody></table></div>`
+  : tab === 'moves' ? `<div class="tw"><table><thead><tr><th>Date</th><th>Lot</th><th>Form</th><th>Style</th><th>Where</th><th class="num">Quantity</th><th>Why</th><th>Document</th><th>Note</th><th>By</th></tr></thead><tbody>
+    ${UI.moves.rows.map(m => { const g = IX.grn.get(m.grn_id), o = IX.order.get(m.order_id); return `<tr><td class="nowrap">${fmt(m.move_date)}</td><td class="nowrap">${lotlink(m.lot_id)}</td><td>${esc(IX.stage.get(m.stage_id)?.name || '')}</td><td>${esc(sname(m.style_id) || '—')}</td><td>${whereOf(m)}</td><td class="num b nowrap" style="color:var(--${+m.qty < 0 ? 'bad' : 'ok'})">${+m.qty > 0 ? '+' : ''}${qf(m.qty)} ${esc(m.uom)}</td><td>${esc(REASON[m.reason] || m.reason)}</td><td class="nowrap">${g ? `<a class="lk" href="#/g/${g.id}">${esc(g.grn_no)}</a>` : o ? olink(o) : '—'}</td><td class="small">${esc(m.note || '')}</td><td class="small">${esc(pname(m.created_by))}</td></tr>`; }).join('') || `<tr><td colspan="10" class="empty">${UI.moves.loading || !UI.moves.loaded ? 'Loading…' : 'No movements yet.'}</td></tr>`}</tbody></table></div>${UI.moves.rows.length === 500 ? '<p class="small mute">Showing the latest 500 movements.</p>' : ''}`
+  : `<div class="filters"><input type="search" data-fq="sq" placeholder="Search lot, material, style" value="${esc(F.sq)}">${tab === 'hand' ? sel('sstore', [['', 'All stores'], ...storeOpts()]) : ''}</div>
+    ${tab === 'out' && byProc.size ? `<div class="tiles">${[...byProc].map(([sid, x]) => `<div class="tile"><div class="k">Out for ${esc(IX.stage.get(sid)?.name || 'work')}</div><div class="v" style="font-size:19px">${uomText(x)}</div></div>`).join('')}</div>` : ''}
+    <div class="tw">${balTable(list)}</div>`}`;
+}
+const stockChange = (kind, p) => q(sb.rpc('mfg_stock_change', { p_kind: kind, p }));
+// A stock change request in words.
+function reqText(x) {
+  const p = x.payload || {}, l = IX.lot.get(p.lot) || {}, what = x.kind === 'opening' ? p.description : `${l.lot_no || 'lot'} (${IX.stage.get(p.stage)?.name || ''}${p.style ? ', ' + sname(p.style) : ''})`, n = `${qf(Math.abs(p.qty))} ${p.uom || ''}`;
+  return { opening: `Opening stock: ${n} of ${what} into ${stname(p.store)}`, transfer: `Transfer ${n} of ${what} from ${stname(p.from)} to ${stname(p.to)}`, remove: `Write off ${n} of ${what} at ${stname(p.store)}`, return: `Return ${n} of ${what} from ${stname(p.store)} to the vendor`, adjust: `Count correction of ${+p.qty > 0 ? '+' : '−'}${n} on ${what} at ${stname(p.store)}` }[x.kind] + (p.note && x.kind !== 'opening' ? `: ${p.note}` : '');
+}
+function openingForm() {
+  const fields = [{ name: 'description', label: 'Material', required: true, full: true, value: '', placeholder: 'e.g. Cotton mulmul 60s, dyed' }, { name: 'item_id', label: 'Item (optional)', type: 'select', value: '', options: [['', '— none —'], ...S.items.filter(i => i.active).map(i => [i.id, i.name])] }, { name: 'color', label: 'Colour', value: '' },
+    { name: 'qty', label: 'Quantity', type: 'number', value: '' }, { name: 'uom', label: 'Unit', required: true, value: 'mtr' }, { name: 'store_id', label: 'Store', type: 'select', value: defStore(), options: storeOpts() },
+    { name: 'stage_id', label: 'Form it is in', type: 'select', value: S.stages[0]?.id, options: S.stages.map(x => [x.id, x.mode === 'purchase' ? `${x.name} (as bought)` : `After ${x.name}`]), hint: 'The last stage this stock has been through.' },
+    { name: 'style_id', label: 'Style (finished pieces only)', type: 'select', value: '', options: [['', '— none —'], ...S.styles.map(x => [x.id, x.style_code + (x.color ? ' ' + x.color : '')])] }, { name: 'date', label: 'As on', type: 'date', value: todayISO() }, { name: 'note', label: 'Note', value: 'Opening stock' }];
+  formModal({ title: 'Add opening stock', fields, note: 'For stock that was already there before this system. It makes a new lot and puts the quantity into the store.',
+    submit: async v => { const r = await stockChange('opening', { description: v.description, color: v.color, item: v.item_id ? +v.item_id : null, qty: v.qty, uom: v.uom, store: +v.store_id, stage: +v.stage_id, style: v.style_id ? +v.style_id : null, date: v.date, note: v.note }); await refresh(true); toast(r === 'pending' ? 'Sent for approval' : 'Opening stock added'); } });
+}
+function stockForm(kind, b) {
+  const l = IX.lot.get(b.lot_id) || {}, what = `${l.lot_no} · ${l.description} · ${IX.stage.get(b.stage_id)?.name}${b.style_id ? ' · ' + sname(b.style_id) : ''}. ${stname(b.store_id)} holds ${qf(b.qty)} ${b.uom}.`;
+  const key = { lot: b.lot_id, stage: b.stage_id, style: b.style_id, uom: b.uom };
+  const done = async (r, msg) => { await refresh(true); toast(r === 'pending' ? 'Sent for approval. Stock changes once an approver signs it off.' : msg); };
+  if (kind === 'transfer') return formModal({ title: 'Transfer to another store', note: what, fields: [{ name: 'to', label: 'To store', type: 'select', options: storeOpts().filter(o => o[0] !== b.store_id) }, { name: 'qty', label: `Quantity (${b.uom})`, type: 'number', value: b.qty }, { name: 'date', label: 'Date', type: 'date', value: todayISO() }, { name: 'note', label: 'Note', value: '' }], submitLabel: 'Transfer',
+    submit: async v => { if (!v.to) throw new Error('There is no other store to transfer to.'); if (v.qty > +b.qty && !confirm(`This is more than the ${qf(b.qty)} ${b.uom} the store holds. Transfer anyway?`)) return false; await done(await stockChange('transfer', { ...key, from: b.store_id, to: +v.to, qty: v.qty, date: v.date, note: v.note }), 'Transferred'); } });
+  if (kind === 'count') return formModal({ title: 'Stock count', note: what + ' Enter what you actually counted; the difference is recorded as a correction.', fields: [{ name: 'counted', label: `Counted (${b.uom})`, type: 'number', value: b.qty }, { name: 'date', label: 'Counted on', type: 'date', value: todayISO() }, { name: 'note', label: 'Reason for any difference', full: true, value: '', required: true }], submitLabel: 'Save count',
+    submit: async v => { const diff = r3(v.counted - b.qty); if (!diff) { toast('The count matches. Nothing to correct.'); return; } await done(await stockChange('adjust', { ...key, store: b.store_id, qty: diff, date: v.date, note: v.note }), `Corrected by ${diff > 0 ? '+' : ''}${qf(diff)} ${b.uom}`); } });
+  const pos = (IX.ordersByLot.get(b.lot_id) || []).filter(o => o.doc_type === 'po' && ['approved', 'closed'].includes(o.status));
+  formModal({ title: kind === 'return' ? 'Return to vendor' : 'Write off stock', note: what + (kind === 'return' ? ' This takes the stock out of the store. To charge the vendor, raise a debit note on the order.' : ''),
+    fields: [{ name: 'qty', label: `Quantity (${b.uom})`, type: 'number', value: '' }, { name: 'date', label: 'Date', type: 'date', value: todayISO() }, ...(kind === 'return' ? [{ name: 'order', label: 'Bought on', type: 'select', full: true, options: [['', '— not linked —'], ...pos.map(o => [o.id, `${o.doc_no} · ${vname(o.vendor_id)}`])] }] : []), { name: 'note', label: 'Reason', full: true, required: true, value: '' }], submitLabel: kind === 'return' ? 'Return' : 'Write off',
+    submit: async v => { if (!(v.qty > 0)) throw new Error('Enter a quantity above zero.'); if (v.qty > +b.qty) throw new Error(`The store only holds ${qf(b.qty)} ${b.uom}.`); await done(await stockChange(kind, { ...key, store: b.store_id, qty: v.qty, date: v.date, note: v.note, order: v.order ? +v.order : null }), kind === 'return' ? 'Returned' : 'Written off'); } });
+}
+
+/* ---------- report builder ---------- */
+const DATASETS = { orders: ['Orders (one row per line)', () => orderRows(S.orders)], grns: ['Goods received (one row per line)', () => EXPORTS.grns()[1]], lots: ['Lots, stage by stage', () => EXPORTS.lots()[1]], stock: ['Stock on hand and out for work', () => EXPORTS.stock()[1]],
+  moves: ['Stock movements', () => moveRows(UI.moves.all || [])], dns: ['Debit notes (one row per line)', () => EXPORTS.dns()[1]], invoices: ['Invoices', () => EXPORTS.invoices()[1]], vendors: ['Vendors', () => EXPORTS.vendors()[1]], items: ['Items', () => EXPORTS.items()[1]] };
+const OPS = [['has', 'contains'], ['is', 'is'], ['not', 'is not'], ['gt', 'is more than'], ['lt', 'is less than'], ['from', 'is on or after'], ['to', 'is on or before'], ['blank', 'is blank'], ['filled', 'is not blank']];
+let RDATA = [];
+const reportCols = () => RDATA.length ? Object.keys(RDATA[0]) : [];
+const isNum = v => typeof v === 'number';
+function runReport() {
+  const R = UI.R, all = reportCols(), cols = (R.cols || all).filter(c => all.includes(c));
+  const test = (v, f) => { const a = String(v ?? '').toLowerCase(), b = String(f.val ?? '').trim().toLowerCase(), n = isNum(v) && b !== '' && !isNaN(+b);
+    return { has: a.includes(b), is: n ? v === +b : a === b, not: n ? v !== +b : a !== b, gt: n ? v > +b : a > b, lt: n ? v < +b : a < b, from: a !== '' && a >= b, to: a !== '' && a <= b, blank: a === '', filled: a !== '' }[f.op]; };
+  let rows = RDATA.filter(r => R.filters.every(f => !f.col || !all.includes(f.col) || ((f.val === '' || f.val == null) && !['blank', 'filled'].includes(f.op)) || test(r[f.col], f)));
+  const nums = cols.filter(c => rows.some(r => isNum(r[c])) && !/%|rate|unit|order total|note total|lot quantity/i.test(c)), sum = (list, c) => r3(list.reduce((s, r) => s + (+r[c] || 0), 0));
+  let out, head;
+  if (R.group && all.includes(R.group)) {
+    const m = new Map(); for (const r of rows) { const k = r[R.group] === '' || r[R.group] == null ? '(blank)' : r[R.group]; let a = m.get(k); if (!a) m.set(k, a = []); a.push(r); }
+    const sums = nums.filter(c => c !== R.group); head = [R.group, 'Rows', ...sums];
+    out = [...m].map(([k, list]) => ({ [R.group]: k, 'Rows': list.length, ...Object.fromEntries(sums.map(c => [c, sum(list, c)])) }));
+  } else { head = cols; out = rows.map(r => Object.fromEntries(cols.map(c => [c, r[c]]))); }
+  const sc = head.includes(R.sort) ? R.sort : null;
+  if (sc) out.sort((a, b) => (isNum(a[sc]) && isNum(b[sc]) ? a[sc] - b[sc] : String(a[sc]).localeCompare(String(b[sc]))) * (R.dir === 'desc' ? -1 : 1));
+  const tn = head.filter(c => c === 'Rows' || (nums.includes(c) && c !== R.group));
+  const total = out.length && tn.length ? Object.fromEntries(head.map((c, i) => [c, tn.includes(c) ? sum(out, c) : i === 0 ? 'Total' : ''])) : null;
+  return { rows: out, head, total, matched: rows.length };
+}
+function vReports() {
+  const R = UI.R; RDATA = DATASETS[R.ds] ? DATASETS[R.ds][1]() : [];
+  const all = reportCols(), cols = R.cols || all, loading = R.ds === 'moves' && !UI.moves.all, x = runReport(), show = x.rows.slice(0, 300);
+  const opt = (list, v, none) => (none ? `<option value="">${none}</option>` : '') + list.map(c => `<option value="${esc(c)}" ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const cell = v => isNum(v) ? qf(v) : esc(v ?? '');
+  return `<div class="top"><div><h1>Reports</h1><div class="sub">Build your own report: pick the data, the columns, filters and grouping, then save it to run again.</div></div><span class="sp"></span>
+    <select data-r="saved" style="max-width:240px"><option value="">Saved reports…</option>${S.reports.map(y => `<option value="${y.id}" ${y.id === R.id ? 'selected' : ''}>${esc(y.name)}${y.shared ? '' : ' (only me)'}</option>`).join('')}</select><button class="btn" data-act="r-new">New</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="fgrid">
+    <label>Data<select data-r="ds">${Object.entries(DATASETS).map(([k, v]) => `<option value="${k}" ${k === R.ds ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+    <label>Group by<select data-r="group">${opt(all, R.group, 'No grouping: show every row')}</select><span class="hint">Grouping shows one row per value, with a count and the totals of number columns.</span></label>
+    <div class="full"><span class="small mute">Columns</span><div class="checks" style="margin-top:4px">${all.map(c => `<label><input type="checkbox" data-r="col" value="${esc(c)}" ${cols.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('') || `<span class="mute">${loading ? 'Loading…' : 'There is no data in this set yet, so there are no columns to pick.'}</span>`}</div></div>
+    <div class="full"><span class="small mute">Filters</span><div style="margin-top:4px">${R.filters.map((f, i) => `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><select data-r="f" data-i="${i}" data-k="col">${opt(all, f.col, 'Choose a column')}</select><select data-r="f" data-i="${i}" data-k="op">${OPS.map(o => `<option value="${o[0]}" ${o[0] === f.op ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>${['blank', 'filled'].includes(f.op) ? '' : `<input type="${/date|due|pay by|last movement/i.test(f.col) ? 'date' : 'text'}" data-r="f" data-i="${i}" data-k="val" value="${esc(f.val)}" placeholder="value">`}<button type="button" class="btn sm ghost" data-act="r-delf" data-i="${i}">Remove</button></div>`).join('')}<button type="button" class="btn sm" data-act="r-addf">Add a filter</button></div></div>
+    <label>Sort by<select data-r="sort">${opt(x.head, R.sort, 'As entered')}</select></label><label>Direction<select data-r="dir"><option value="asc" ${R.dir === 'asc' ? 'selected' : ''}>Smallest or A first</option><option value="desc" ${R.dir === 'desc' ? 'selected' : ''}>Largest or Z first</option></select></label></div>
+    <div class="acts" style="margin-top:14px"><button class="btn primary" data-act="r-save">${R.id ? 'Save changes' : 'Save this report'}</button>${R.id ? '<button class="btn danger-ghost" data-act="r-del">Delete</button>' : ''}<span class="sp"></span>${can.exp() ? '<button class="btn" data-act="r-export">Export to Excel</button>' : ''}</div></div>
+  <div class="card"><div class="hd"><h2>${esc(R.name || 'Result')}</h2><span class="mute small">${x.rows.length} ${R.group ? 'groups' : 'rows'}${R.group ? ` from ${x.matched} rows` : ''}${x.rows.length > 300 ? ', first 300 shown; export for all' : ''}</span></div>
+  <div class="tw" style="border:0;max-height:70vh"><table><thead><tr>${x.head.map(c => `<th class="${x.rows.some(r => isNum(r[c])) ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>
+  ${show.map(r => `<tr>${x.head.map(c => `<td class="${isNum(r[c]) ? 'num' : ''} nowrap">${cell(r[c])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${x.head.length || 1}" class="empty">${loading ? 'Loading…' : 'No rows match.'}</td></tr>`}
+  ${x.total ? `<tr>${x.head.map(c => `<td class="b ${isNum(x.total[c]) ? 'num' : ''}">${cell(x.total[c])}</td>`).join('')}</tr>` : ''}</tbody></table></div></div>`;
+}
+function saveReport() {
+  const R = UI.R, mine = !R.id || (S.reports.find(y => y.id === R.id) || {}).created_by === S.me.id || can.admin();
+  formModal({ title: R.id && mine ? 'Save changes' : 'Save this report', fields: [{ name: 'name', label: 'Report name', required: true, full: true, value: R.name }, { name: 'shared', label: 'Who can use it', type: 'checkbox', text: 'Everyone with Manufacturing can open this report', value: R.shared }],
+    submit: async v => { const config = { ds: R.ds, cols: R.cols, filters: R.filters, group: R.group, sort: R.sort, dir: R.dir };
+      const d = R.id && mine ? await one(sb.from('mfg_reports').update({ name: v.name, shared: v.shared, config }).eq('id', R.id).select()) : await one(sb.from('mfg_reports').insert({ name: v.name, shared: v.shared, config }).select());
+      R.id = d.id; R.name = d.name; R.shared = d.shared; await refresh(true); toast('Report saved'); } });
 }
 
 /* ---------- vendors and items ---------- */
@@ -569,7 +706,7 @@ function vMasters() {
 function vSettings() {
   const c = S.settings.company || {}, px = S.settings.prefix || {};
   const acc = p => p.role === 'admin' ? 'Everything, plus settings and audit log' : p.role === 'manager' ? 'Make and approve everything' : p.role === 'viewer' ? 'View only' :
-    [p.can_create.length ? 'Makes: ' + p.can_create.map(k => DOC[k][1]).join(', ') : null, p.can_approve.length ? 'Approves: ' + p.can_approve.map(k => DOC[k][1]).join(', ') : null, p.can_masters ? 'Vendors & items' : null, p.can_export ? 'Export' : null, p.can_delete ? 'Delete' : null, p.can_ask ? 'Ask' : null].filter(Boolean).join(' · ') || 'View only';
+    [p.can_create.length ? 'Makes: ' + p.can_create.map(k => DOC[k][1]).join(', ') : null, p.can_approve.length ? 'Approves: ' + p.can_approve.map(k => (DOC[k] || [k, k])[1]).join(', ') : null, p.can_masters ? 'Vendors & items' : null, p.can_stock ? 'Stock' : null, p.can_export ? 'Export' : null, p.can_delete ? 'Delete' : null, p.can_ask ? 'Ask' : null].filter(Boolean).join(' · ') || 'View only';
   return `<div class="top"><div><h1>Settings</h1><div class="sub">Stages and allowed loss, printed details, numbering, and who can do what.</div></div></div>
   <div class="card" style="margin-bottom:14px"><div class="hd"><h2>Stages and allowed loss</h2><span class="sp"></span><button class="btn sm" data-act="new-stage">Add stage</button></div>
   <p class="note">A new order copies the stage's allowed loss onto each line. On the final receipt, anything short beyond it is debited to the vendor or contractor.</p>
@@ -578,7 +715,9 @@ function vSettings() {
   <div class="grid g2" style="margin-bottom:14px"><div class="card"><div class="hd"><h2>Printed on documents</h2><span class="sp"></span><button class="btn sm" data-act="edit-company">Edit</button></div>
     <div class="kv"><div><span>Name</span><b>${esc(c.legal_name || c.name || '—')}</b></div><div><span>GSTIN</span><b>${esc(c.gstin || '—')}</b></div><div><span>State</span><b>${esc(c.state || '—')}</b></div><div><span>Phone</span><b>${esc(c.phone || '—')}</b></div></div><p class="small mute" style="margin:10px 0 0;white-space:pre-wrap">${esc(c.address || 'No address yet.')}</p></div>
   <div class="card"><div class="hd"><h2>Numbering and rules</h2><span class="sp"></span><button class="btn sm" data-act="edit-rules">Edit</button></div>
-    <div class="kv">${['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => `<div><span>${k === 'lot' ? 'Lot' : DOC[k][1]}</span><b>${esc(px[k] || k.toUpperCase())}/yy-yy/0001</b></div>`).join('')}<div><span>Usual GST</span><b>${qf(S.settings.default_gst ?? 5)}%</b></div><div><span>Approve own documents</span><b>${S.settings.self_approval === false ? 'Not allowed' : 'Allowed'}</b></div></div></div></div>
+    <div class="kv">${['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => `<div><span>${k === 'lot' ? 'Lot' : DOC[k][1]}</span><b>${esc(px[k] || k.toUpperCase())}/yy-yy/0001</b></div>`).join('')}<div><span>Usual GST</span><b>${qf(S.settings.default_gst ?? 5)}%</b></div><div><span>Approve own documents</span><b>${S.settings.self_approval === false ? 'Not allowed' : 'Allowed'}</b></div><div><span>Stock changes by hand</span><b>${S.settings.stock_approval === true ? 'Need approval' : 'No approval needed'}</b></div></div></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="hd"><h2>Stores</h2><span class="sp"></span><button class="btn sm" data-act="new-store">Add store</button></div>
+  <div class="tw" style="border:0"><table><thead><tr><th>Store</th><th>Code</th><th>Status</th><th></th></tr></thead><tbody>${S.stores.map(x => `<tr><td class="b">${esc(x.name)}</td><td>${esc(x.code || '—')}</td><td>${x.active ? 'In use' : '<span class="chip">Off</span>'}</td><td class="num"><button class="btn sm" data-act="edit-store" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div>
   <div class="card"><div class="hd"><h2>People and access</h2></div><p class="note">Who can open Manufacturing is ticked in Mulmul Home, under Admin. What each person can do here is set below. Founders and Threads admins are always admins.</p>
   <div class="tw" style="border:0"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Can do</th><th>Pages</th><th></th></tr></thead><tbody>
   ${S.people.map(p => `<tr><td class="b">${esc(p.full_name || '—')}</td><td class="small">${esc(p.email)}</td><td>${esc(p.role)}${p.threads_admin ? ' <span class="chip">Threads admin</span>' : ''}</td><td class="small">${esc(acc(p))}</td><td class="small">${p.role === 'admin' || !p.pages ? 'All' : p.pages.map(k => (PAGES.find(x => x[0] === k) || [k, k])[1]).join(', ') || 'None'}</td><td class="num">${p.threads_admin ? '' : `<button class="btn sm" data-act="edit-user" data-id="${p.id}">Edit</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Nobody has been given Manufacturing yet.</td></tr>'}</tbody></table></div></div>`;
@@ -687,7 +826,8 @@ function ofTotals() {
   $('#ofsum').innerHTML = st ? `<span>Subtotal <b>${inr(st)}</b></span>${OF.gst_mode === 'intra' ? `<span>CGST <b>${inr(tx / 2)}</b></span><span>SGST <b>${inr(tx / 2)}</b></span>` : OF.gst_mode === 'inter' ? `<span>IGST <b>${inr(tx)}</b></span>` : ''}<span>Total <b>${inr(st + tx)}</b></span>` : '';
   const sg = IX.stage.get(+OF.stage_id), av = OF.lot_id && sg ? available(+OF.lot_id, sg.id) : null, giving = OF.lines.reduce((s, l) => s + (+l.issue_qty || 0), 0);
   const mine = OF.id ? (IX.linesBy.get(OF.id) || []).reduce((s, l) => s + (+l.issue_qty), 0) : 0;
-  $('#ofhint').innerHTML = av && sg.mode !== 'purchase' ? `<div class="${giving > av.left + mine + 0.0005 ? 'badbox' : 'note'}" style="margin-top:10px">${esc(av.prev.sg.name)} has handed over ${qf(av.recv)} ${esc(av.prev.uom)} on this lot; ${qf(av.left + mine)} is free to give out. ${giving > av.left + mine + 0.0005 ? `You are giving ${qf(giving)}, which is more than that.` : ''}</div>` : '';
+  const stId = +($('#mform [name=store_id]') || {}).value, inStore = av ? S.balance.filter(b => b.lot_id === +OF.lot_id && b.loc === 'store' && b.store_id === stId && b.stage_id === av.prev.sg.id).reduce((s, b) => s + (+b.qty), 0) : 0;
+  $('#ofhint').innerHTML = (av && sg.mode !== 'purchase' && giving > inStore + 0.0005 ? `<div class="warnbox">${esc(stname(stId))} holds ${qf(inStore)} ${esc(av.prev.uom)} of this lot after ${esc(av.prev.sg.name)}. Giving out ${qf(giving)} will take its stock below zero.</div>` : '') + (av && sg.mode !== 'purchase' ? `<div class="${giving > av.left + mine + 0.0005 ? 'badbox' : 'note'}" style="margin-top:10px">${esc(av.prev.sg.name)} has handed over ${qf(av.recv)} ${esc(av.prev.uom)} on this lot; ${qf(av.left + mine)} is free to give out. ${giving > av.left + mine + 0.0005 ? `You are giving ${qf(giving)}, which is more than that.` : ''}</div>` : '');
 }
 function orderForm(o, preset = {}) {
   const mk = ['po', 'jwo', 'mo'].filter(can.create);
@@ -707,6 +847,7 @@ function orderForm(o, preset = {}) {
     { name: 'vendor_id', label: 'Vendor / contractor', type: 'select', value: OF.vendor_id, options: vendorOpts('In-house, no contractor') },
     { name: 'gst_mode', label: 'GST', type: 'select', value: OF.gst_mode, options: [['intra', 'Same state: CGST + SGST'], ['inter', 'Other state: IGST'], ['none', 'No GST']] },
     { name: 'doc_date', label: 'Date', type: 'date', required: true, value: o?.doc_date || todayISO() }, { name: 'due_date', label: 'Due back by', type: 'date', value: o?.due_date || '' },
+    { name: 'store_id', label: 'Store', type: 'select', full: true, value: o?.store_id || defStore(), options: storeOpts(), hint: 'A PO delivers into this store. A JWO or MO takes its material from it when approved.' },
     { name: 'notes', label: 'Notes', type: 'textarea', value: o?.notes }, { name: 'terms', label: 'Terms printed on the document', type: 'textarea', rows: 3, value: o ? o.terms : (sg0.mode === 'inhouse' ? '' : S.settings.po_terms) }];
   formModal({ title: o ? `Edit ${o.doc_no}` : 'New order', wide: true, fields, extra: ofLinesHtml(), submitLabel: 'Save as draft', onInput: ofTotals,
     note: 'Saved as a draft. It reaches the vendor or the floor only after you send it for approval and an approver signs it off.',
@@ -716,7 +857,8 @@ function orderForm(o, preset = {}) {
       if (d !== 'mo' && !v.vendor_id) throw new Error(`A ${DOC[d][1]} needs a vendor.`);
       const rows = OF.lines.map(l => ({ style_id: l.style_id ? +l.style_id : null, item: String(l.item || '').trim(), hsn: l.hsn || null, issue_qty: sg.mode === 'purchase' ? 0 : (+l.issue_qty || 0), issue_uom: String(l.issue_uom || sg.in_uom).trim(), plan_qty: +l.plan_qty || 0, uom: String(l.uom || sg.out_uom).trim(), loss_pct: +l.loss_pct || 0, rate: +l.rate || 0, gst_pct: +l.gst_pct || 0, remark: l.remark || null, id: l.id }));
       if (rows.some(r => !r.item || !(r.plan_qty > 0))) throw new Error('Every line needs an item and a quantity above zero.');
-      const head = { lot_id: +v.lot_id, vendor_id: v.vendor_id ? +v.vendor_id : null, gst_mode: v.gst_mode, doc_date: v.doc_date, due_date: v.due_date, notes: v.notes, terms: v.terms };
+      const av = sg.mode === 'purchase' ? null : available(+v.lot_id, sg.id);
+      const head = { lot_id: +v.lot_id, vendor_id: v.vendor_id ? +v.vendor_id : null, gst_mode: v.gst_mode, doc_date: v.doc_date, due_date: v.due_date, notes: v.notes, terms: v.terms, store_id: v.store_id ? +v.store_id : null, from_stage_id: av ? av.prev.sg.id : null };
       let id = OF.id;
       if (id) await one(sb.from('mfg_orders').update(head).eq('id', id).select());
       else id = (await one(sb.from('mfg_orders').insert({ ...head, doc_type: d, stage_id: sg.id }).select())).id;
@@ -736,6 +878,7 @@ function grnForm(order, g) {
   }
   const o = order || IX.order.get(g.order_id), ls = IX.linesBy.get(o.id) || [], old = new Map((g ? IX.glinesBy.get(g.id) || [] : []).map(x => [x.order_line_id, x]));
   const fields = [{ name: 'grn_date', label: 'Received on', type: 'date', required: true, value: g?.grn_date || todayISO() }, { name: 'challan_no', label: 'Challan number', value: g?.challan_no },
+    { name: 'store_id', label: 'Receive into store', type: 'select', value: g?.store_id || o.store_id || defStore(), options: storeOpts() },
     { name: 'is_final', label: 'Is this the last receipt?', type: 'checkbox', text: 'Yes, nothing more will come against this order', value: g ? g.is_final : true }, { name: 'notes', label: 'Notes', type: 'textarea', value: g?.notes }];
   const upd = () => { const ent = new Map(); $$('#grnl tr[data-l]').forEach(tr => ent.set(+tr.dataset.l, (+tr.querySelector('[data-k=received_qty]').value || 0) - (+tr.querySelector('[data-k=rejected_qty]').value || 0)));
     const fin = $('#mform [name=is_final]').checked, pre = fin ? shortPreview(o, ent) : [];
@@ -748,6 +891,7 @@ function grnForm(order, g) {
       if (rows.some(r => r.rejected_qty > r.received_qty)) throw new Error('Rejected cannot be more than received.');
       if (!v.is_final && !rows.some(r => r.received_qty > 0)) throw new Error('Enter a received quantity on at least one line.');
       let id = g?.id;
+      v.store_id = v.store_id ? +v.store_id : null;
       if (id) { await one(sb.from('mfg_grns').update(v).eq('id', id).select()); await q(sb.from('mfg_grn_lines').delete().eq('grn_id', id)); }
       else id = (await one(sb.from('mfg_grns').insert({ ...v, order_id: o.id }).select())).id;
       await q(sb.from('mfg_grn_lines').insert(rows.map(r => ({ ...r, grn_id: id }))));
@@ -811,6 +955,10 @@ function stageForm(s) {
     submit: async v => { if (v.loss_pct >= 100) throw new Error('Allowed loss must be under 100%.');
       if (s) await one(sb.from('mfg_stages').update(v).eq('id', s.id).select()); else await one(sb.from('mfg_stages').insert({ ...v, key: v.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36) }).select()); await refresh(true); } });
 }
+function storeForm(x) {
+  formModal({ title: x ? `Edit ${x.name}` : 'Add store', fields: [{ name: 'name', label: 'Store name', required: true, value: x?.name }, { name: 'code', label: 'Short code', value: x?.code }, { name: 'active', label: 'In use', type: 'checkbox', text: 'Offered on orders and receipts', value: x ? x.active : true }],
+    submit: async v => { if (x) await one(sb.from('mfg_stores').update(v).eq('id', x.id).select()); else await one(sb.from('mfg_stores').insert(v).select()); await refresh(true); } });
+}
 const saveSetting = (key, value) => one(sb.from('mfg_settings').upsert({ key, value }).select());
 function companyForm() {
   const c = S.settings.company || {};
@@ -821,14 +969,15 @@ function rulesForm() {
   const px = S.settings.prefix || {};
   formModal({ title: 'Numbering and rules', note: 'Numbers run as PREFIX/26-27/0001 and restart every April.', fields: [...['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => ({ name: 'px_' + k, label: (k === 'lot' ? 'Lot' : DOC[k][0]) + ' prefix', required: true, value: px[k] || k.toUpperCase() })),
     { name: 'default_gst', label: 'Usual GST %', type: 'number', value: S.settings.default_gst ?? 5 }, { name: 'self_approval', label: 'Approving your own documents', type: 'checkbox', text: 'An approver may approve a document they made themselves', value: S.settings.self_approval !== false },
+    { name: 'stock_approval', label: 'Stock changes made by hand', type: 'checkbox', text: 'Transfers, write-offs, counts, returns and opening stock need an approver', value: S.settings.stock_approval === true },
     { name: 'po_terms', label: 'Usual terms on a PO or JWO', type: 'textarea', rows: 4, value: S.settings.po_terms }],
     submit: async v => { await saveSetting('prefix', Object.fromEntries(['lot', 'po', 'jwo', 'mo', 'grn', 'dn'].map(k => [k, v['px_' + k].toUpperCase().replace(/[^A-Z0-9-]/g, '')])));
-      await saveSetting('default_gst', v.default_gst); await saveSetting('self_approval', v.self_approval); await saveSetting('po_terms', v.po_terms || ''); await refresh(true); } });
+      await saveSetting('default_gst', v.default_gst); await saveSetting('self_approval', v.self_approval); await saveSetting('stock_approval', v.stock_approval); await saveSetting('po_terms', v.po_terms || ''); await refresh(true); } });
 }
 function userForm(p) {
   const fields = [{ name: 'role', label: 'Role', type: 'select', full: true, value: p.role || 'viewer', options: [['viewer', 'Viewer: can only see'], ['member', 'Member: access as ticked below'], ['manager', 'Manager: can make and approve everything'], ['admin', 'Admin: everything + settings and audit log']] },
     { name: 'can_create', label: 'Member can make', type: 'checks', value: p.can_create || [], options: DOCS_C }, { name: 'can_approve', label: 'Member can approve', type: 'checks', value: p.can_approve || [], options: DOCS_A, hint: 'Approving a debit note includes revoking it.' },
-    { name: 'can_masters', label: 'Vendors & items', type: 'checkbox', text: 'Add and edit vendors and items', value: p.can_masters }, { name: 'can_export', label: 'Export', type: 'checkbox', text: 'Download lists as Excel files', value: p.can_export },
+    { name: 'can_masters', label: 'Vendors & items', type: 'checkbox', text: 'Add and edit vendors and items', value: p.can_masters }, { name: 'can_stock', label: 'Stock', type: 'checkbox', text: 'Transfer, write off, count and return stock', value: p.can_stock }, { name: 'can_export', label: 'Export', type: 'checkbox', text: 'Download lists as Excel files', value: p.can_export },
     { name: 'can_delete', label: 'Delete', type: 'checkbox', text: 'Delete drafts, cancelled documents and lots', value: p.can_delete }, { name: 'can_ask', label: 'Ask', type: 'checkbox', text: 'Use the Ask button', value: p.can_ask },
     { name: 'pages', label: 'Pages this person can open', type: 'checks', value: p.pages || PAGES.map(x => x[0]), options: PAGES, hint: 'Admins always see every page, plus Settings and the Audit log.' }];
   formModal({ title: `Access for ${p.full_name || p.email}`, note: `${p.email}. To remove this person from Manufacturing altogether, untick it for them in Mulmul Home.`, fields,
@@ -856,6 +1005,7 @@ async function download(name, rows) {
 }
 const orderRows = list => list.flatMap(o => (IX.linesBy.get(o.id) || [{}]).map(l => ({ 'Order': o.doc_no, 'Type': DOC[o.doc_type][1], 'Status': STATUS[o.status][0], 'Date': o.doc_date, 'Due': o.due_date || '', 'Lot': IX.lot.get(o.lot_id)?.lot_no || '', 'Stage': IX.stage.get(o.stage_id)?.name || '', 'Vendor': vname(o.vendor_id),
   'Item': l.item || '', 'Style': sname(l.style_id), 'Material given': +l.issue_qty || 0, 'Given unit': l.issue_uom || '', 'Planned': +l.plan_qty || 0, 'Unit': l.uom || '', 'Allowed loss %': +l.loss_pct || 0, 'Least acceptable': l.id ? minOk(l) : 0, 'Received': l.id ? got(l) : 0, 'Short': l.id && o.status === 'closed' ? Math.max(0, r3(minOk(l) - got(l))) : 0, 'Rate': +l.rate || 0, 'GST %': +l.gst_pct || 0, 'Amount': +l.amount || 0, 'Order total': +o.grand_total || 0, 'Made by': pname(o.created_by), 'Approved by': o.status === 'rejected' ? '' : pname(o.decided_by) })));
+const moveRows = rows => rows.map(m => ({ 'Date': m.move_date, 'Lot': IX.lot.get(m.lot_id)?.lot_no || '', 'Material': IX.lot.get(m.lot_id)?.description || '', 'Form': IX.stage.get(m.stage_id)?.name || '', 'Style': sname(m.style_id), 'Where': m.loc === 'store' ? stname(m.store_id) : m.loc === 'vendor' ? 'With ' + vname(m.vendor_id) : 'On the floor', 'Quantity': +m.qty, 'Unit': m.uom, 'Why': REASON[m.reason] || m.reason, 'Document': IX.grn.get(m.grn_id)?.grn_no || IX.order.get(m.order_id)?.doc_no || '', 'Note': m.note || '', 'By': pname(m.created_by) }));
 const EXPORTS = {
   lots: () => ['Lots', S.lots.flatMap(l => ledger(l.id).map(x => ({ 'Lot': l.lot_no, 'Date': l.lot_date, 'Fabric': l.description, 'Colour': l.color || '', 'Lot quantity': +l.base_qty, 'Unit': l.uom, 'Lot status': l.status, 'Stage': x.sg.name, 'Stage status': { none: 'Not started', open: 'In work', done: 'Done' }[x.state], 'Material given': r3(x.issued), 'Planned': r3(x.planned), 'Received': r3(x.recv), 'Out unit': x.uom, 'Loss': x.loss ?? '', 'Loss %': x.lossPct ?? '', 'Allowed loss %': +x.sg.loss_pct, 'Over the limit': x.short })))],
   orders: () => ['Orders', orderRows(filteredOrders())],
@@ -864,6 +1014,8 @@ const EXPORTS = {
   invoices: () => ['Invoices', S.invoices.map(i => { const o = IX.order.get(i.order_id), dn = (IX.dnsBy.get(i.order_id) || []).filter(d => d.status === 'approved').reduce((s, d) => s + (+d.amount), 0); return { 'Invoice': i.invoice_no, 'Date': i.invoice_date, 'Vendor': o ? vname(o.vendor_id) : '', 'Order': o?.doc_no || '', 'Taxable': +i.taxable, 'GST': +i.tax, 'Total': +i.total, 'Pay by': i.due_date || '', 'Status': STATUS[i.status][0], 'Approved debit notes on the order': dn }; })],
   vendors: () => ['Vendors', S.vendors.map(v => { const d = IX.vdet.get(v.id) || {}; return { 'Name': v.name, 'Does': v.kind, 'Contact': v.contact_person || '', 'Phone': v.phone || '', 'City': v.city || '', 'GSTIN': d.gstin || '', 'PAN': d.pan || '', 'State': d.state || '', 'Email': d.email || '', 'Payment terms': d.payment_terms || '', 'Address': d.address || '', 'Active': v.active ? 'Yes' : 'No' }; })],
   items: () => ['Items', S.items.map(i => ({ 'Name': i.name, 'Code': i.code || '', 'Unit': i.uom, 'HSN': i.hsn || '', 'GST %': +i.gst_pct, 'Usual rate': +i.rate, 'Active': i.active ? 'Yes' : 'No' }))],
+  stock: () => ['Stock', S.balance.map(b => { const l = IX.lot.get(b.lot_id) || {}; return { 'Lot': l.lot_no || '', 'Material': l.description || '', 'Colour': l.color || '', 'Form': IX.stage.get(b.stage_id)?.name || '', 'Style': sname(b.style_id), 'Where': b.loc === 'store' ? stname(b.store_id) : b.loc === 'vendor' ? 'With ' + vname(b.vendor_id) : 'On the floor', 'Kind': { store: 'In store', vendor: 'With job worker', floor: 'On the floor' }[b.loc], 'Order': IX.order.get(b.order_id)?.doc_no || '', 'Quantity': +b.qty, 'Unit': b.uom, 'Last movement': b.last_move }; })],
+  moves: () => ['Stock movements', moveRows(UI.moves.rows)],
   audit: () => ['Audit log', UI.audit.rows.map(r => ({ 'When': fmtT(r.at), 'Who': r.user_email || '', 'Document': r.label || '', 'What changed': auditWhat(r) }))],
 };
 function doExport(k) {
@@ -920,6 +1072,14 @@ const ACT = {
   'print': el => printDoc(el.dataset.k, +el.dataset.id), 'export': el => doExport(el.dataset.k),
   'new-vendor': () => vendorForm(null), 'edit-vendor': el => vendorForm(IX.vendor.get(+el.dataset.id)), 'new-item': () => itemForm(null), 'edit-item': el => itemForm(IX.item.get(+el.dataset.id)),
   'new-stage': () => stageForm(null), 'edit-stage': el => stageForm(IX.stage.get(+el.dataset.id)), 'edit-company': companyForm, 'edit-rules': rulesForm,
+  'new-store': () => storeForm(null), 'edit-store': el => storeForm(IX.store.get(+el.dataset.id)),
+  'stab': el => { UI.F.stab = el.dataset.t; render(); }, 'stock-open': () => openingForm(), 'stock-act': el => stockForm(el.dataset.k, STOCKROWS[+el.dataset.i]),
+  'req-ok': async el => { try { await q(sb.rpc('mfg_stock_decide', { p_id: +el.dataset.id, p_ok: true, p_note: null })); await refresh(true); toast('Approved. Stock updated.'); } catch (e) { toast(e.message, true); } },
+  'req-no': el => formModal({ title: 'Reject this stock change', fields: [{ name: 'note', label: 'Why is it being rejected?', type: 'textarea', value: '' }], submitLabel: 'Reject', submit: async v => { if (!v.note) throw new Error('Give a reason.'); await q(sb.rpc('mfg_stock_decide', { p_id: +el.dataset.id, p_ok: false, p_note: v.note })); await refresh(true); toast('Rejected'); } }),
+  'r-new': () => { UI.R = { id: null, name: '', shared: false, ds: UI.R.ds, cols: null, filters: [], group: '', sort: '', dir: 'asc' }; render(); },
+  'r-addf': () => { UI.R.filters.push({ col: '', op: 'has', val: '' }); render(); }, 'r-delf': el => { UI.R.filters.splice(+el.dataset.i, 1); render(); },
+  'r-save': () => saveReport(), 'r-del': async () => { if (!confirm(`Delete the saved report "${UI.R.name}"?`)) return; try { await q(sb.from('mfg_reports').delete().eq('id', UI.R.id)); ACT['r-new'](); await refresh(true); toast('Deleted'); } catch (e) { toast(e.message, true); } },
+  'r-export': () => { if (!can.exp()) return toast('You do not have the right to export.', true); const x = runReport(); download(UI.R.name || DATASETS[UI.R.ds][0], x.total ? x.rows.concat([x.total]) : x.rows); },
   'edit-user': el => userForm(S.people.find(p => p.id === el.dataset.id)),
   'audit-more': () => loadAudit(false),
 };
@@ -946,6 +1106,13 @@ document.addEventListener('change', e => {
     if (OF && el.dataset.k === 'item') { const it = S.items.find(i => i.name === el.value), tr = el.closest('tr'); if (it && tr) { const set = (k, v) => { const x = tr.querySelector(`[data-k=${k}]`); if (x && (x.value === '' || k === 'gst_pct')) x.value = v; }; set('rate', +it.rate || ''); set('gst_pct', +it.gst_pct); OF.lines[+tr.dataset.i].hsn = it.hsn || ''; } }
     if (MODAL && MODAL.onInput) MODAL.onInput(); return;
   }
+  if (el.dataset.r) { const R = UI.R, k = el.dataset.r;
+    if (k === 'saved') { const x = S.reports.find(y => y.id === +el.value); if (x) UI.R = { id: x.id, name: x.name, shared: x.shared, ds: 'orders', cols: null, filters: [], group: '', sort: '', dir: 'asc', ...JSON.parse(JSON.stringify(x.config)) }; else return ACT['r-new'](); }
+    else if (k === 'ds') { UI.R = { id: null, name: '', shared: false, ds: el.value, cols: null, filters: [], group: '', sort: '', dir: 'asc' }; }
+    else if (k === 'col') { const all = reportCols(); let c = R.cols || all.slice(); c = el.checked ? all.filter(x => c.includes(x) || x === el.value) : c.filter(x => x !== el.value); R.cols = c.length === all.length ? null : c; }
+    else if (k === 'f') { R.filters[+el.dataset.i][el.dataset.k] = el.value; }
+    else R[k] = el.value;
+    return render(); }
   if (el.dataset.f) { UI.F[el.dataset.f] = el.value; return render(); }
   if (el.dataset.a) { UI.audit[el.dataset.a] = el.value.trim(); return loadAudit(true); }
 });
