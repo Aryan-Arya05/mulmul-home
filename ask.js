@@ -85,8 +85,8 @@
     if (o.bottom != null) fab.style.setProperty('--mmask-b', o.bottom + 'px');
     if (o.bottomMobile != null) fab.style.setProperty('--mmask-bm', 'calc(' + o.bottomMobile + 'px + env(safe-area-inset-bottom))');
     pane = el('section', 'mmask-pane'); pane.hidden = true; pane.setAttribute('aria-label', BOT);
-    pane.innerHTML = '<div class="mmask-head"><div><b>' + esc(BOT) + '</b><span>Answers from live sales and stock data</span></div><button type="button" class="mmask-x" aria-label="Close">✕</button></div>' +
-      '<div class="mmask-log"><div class="mmask-a">Ask about sales, stock, stores or replenishment. An answer takes 20 to 60 seconds.</div>' +
+    pane.innerHTML = '<div class="mmask-head"><div><b>' + esc(BOT) + '</b><span>Mulmul’s own assistant, on live sales and stock</span></div><button type="button" class="mmask-x" aria-label="Close">✕</button></div>' +
+      '<div class="mmask-log"><div class="mmask-a">Namaste! I’m Mulmul’s own assistant. Ask me about our sales, stock, stores or replenishment. A data answer takes 20 to 60 seconds.</div>' +
       '<div class="mmask-sug">' + SUGG.map(function (q) { return '<button type="button">' + esc(q) + '</button>'; }).join('') + '</div></div>' +
       '<form class="mmask-form"><input placeholder="Type a question" autocomplete="off" aria-label="Your question"><button>Ask</button></form>';
     document.body.appendChild(fab); document.body.appendChild(pane);
