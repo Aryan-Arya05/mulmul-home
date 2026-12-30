@@ -973,7 +973,7 @@ VIEWS.admin = async el => {
 /* ---------- stores: each store's daily report (the message they used to post on WhatsApp), tracked against monthly targets ---------- */
 /* What a report holds. k = field name, l = label, kind: m = rupees, n = a count. re = how the line is recognised in a pasted WhatsApp message. */
 const ST_GROUPS = [
-  ['Sale', [['apparel', 'Total sale', 'm'], ['jewellery', 'of which jewellery', 'm'], ['bags', 'of which bags', 'm'], ['footwear', 'of which footwear', 'm']]],
+  ['Sale', [['apparel', 'Total sale', 'm'], ['jewellery', 'of which jewellery', 'm'], ['bags', 'of which bags', 'm'], ['footwear', 'of which footwear', 'm'], ['table_mat', 'of which table mats', 'm'], ['dhoop', 'of which dhoop', 'm']]],
   ['Invoice and order', [['invoice', 'Invoice sale', 'm'], ['order', 'Order sale', 'm']]],
   ['How it was paid', [['cash', 'Cash', 'm'], ['card', 'Card', 'm'], ['upi', 'PhonePe / UPI', 'm'], ['link', 'Payment link', 'm'], ['bank', 'Bank transfer', 'm'], ['voucher', 'Gift voucher', 'm'], ['loyalty_pay', 'Loyalty card (paid with)', 'm'], ['credit_note', 'Credit note', 'm']]],
   ['Footfall and bills', [['walkins', 'Walk-ins', 'n'], ['bills', 'Sale bills, without order bills', 'n'], ['order_bills', 'Order bills', 'n'], ['exchange_bills', 'Exchange bills', 'n'], ['qty', 'Total quantity', 'n'], ['reviews', 'Reviews today', 'n'], ['loyalty_cards', 'Loyalty cards given', 'n']]],
@@ -986,6 +986,10 @@ const ST_SHORT = { BBN: 'Bangalore Lavelle', BSA: 'Bangalore Jayanagar', CDG: 'C
 const stName = s => ST_SHORT[s.code] || ((/\(([^)]+)\)/.exec(s.name) || [, s.name])[1].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
 const n0 = x => Number(x) || 0;
 const stSale = v => n0(v.apparel);
+// The total sale is the invoice sale plus the order sale plus what is sold outside them: jewellery, bags, footwear, table mats and dhoop.
+const stParts = v => ['invoice', 'order', 'jewellery', 'bags', 'footwear', 'table_mat', 'dhoop'].reduce((t, k) => t + n0(v[k]), 0);
+// A sale that matches neither that sum nor invoice plus order alone (some stores bill accessories inside the invoice) gets a note.
+const stSplitOff = (v, sale) => { const io = n0(v.invoice) + n0(v.order), all = stParts(v); return io && Math.abs(io - sale) > 1 && Math.abs(all - sale) > 1 ? all : 0; };
 const stBills = v => n0(v.bills) + n0(v.order_bills);
 const stPaid = v => ['cash', 'card', 'upi', 'link', 'bank', 'voucher', 'loyalty_pay', 'credit_note'].reduce((t, k) => t + n0(v[k]), 0);
 const monthOf = d => d.slice(0, 7) + '-01', daysIn = d => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate();
@@ -1017,6 +1021,7 @@ function stParse(text, storeCode) {
       if (/aov|avg|average|avoid|order val/.test(L)) { if (rAov == null) rAov = n; if (tgt && tg.aov == null) tg.aov = tgt; }
       else if (/conver|conv ratio/.test(L)) { if (rConv == null) rConv = n; if (tgt && tgt <= 100 && tg.conversion == null) tg.conversion = tgt; }
     }
+    if (!mtd && !L.includes('target') && /dhoop|table ?mat/.test(L)) { if (n != null) { const k = L.includes('dhoop') ? 'dhoop' : 'table_mat'; v[k] = Math.max(v[k] || 0, n); } continue; }   // sold outside invoice and order; a message may list dhoop twice
     if (/conver|conv ratio|aov|avg|average|avoid|order val|target|camera|unful|unfuf|alteration|stitch|refund|calls|whatsapp|gift box|gift allot|dhoop|scarf|bracelet|matt|pieces|pdkf|bow|sunglass|namaste|customer|card nu/.test(L)) continue;
     if (L.includes('loyal')) { if (mtd || L.includes('footwear') || n == null) continue; if (n >= 1000) v.loyalty_pay = n; else v.loyalty_cards = Math.max(v.loyalty_cards || 0, n); continue; }   // a small number is cards given, a large one is rupees paid with the card
     if (L.includes('review')) { const m = mtd || L.startsWith('total'); if (m && tgt) tg.reviews = tgt; put(m ? 'mtd_reviews' : 'reviews'); continue; }
@@ -1161,7 +1166,7 @@ VIEWS.stores = async el => {
       return `<div class="item"><div class="grow"><b>${l}</b><div class="sm mut">${inr(a)}${t ? ' of ' + inr(t) + ' · ' + p + '%' : ' · no target set'}</div>${t ? bar(p, paceTxt(pp)[0]) : ''}</div><div class="r"><span class="sm mut">${one ? dm(day) : 'In the range'}</span><br><b>${x.v ? inr(v[k]) : '–'}</b></div></div>`; }).join('');
     const pays = [['cash', 'Cash'], ['card', 'Card'], ['upi', 'PhonePe / UPI'], ['link', 'Payment link'], ['bank', 'Bank transfer'], ['voucher', 'Gift voucher'], ['loyalty_pay', 'Loyalty card'], ['credit_note', 'Credit note']].filter(p => n0(v[p[0]]));
     const mtdConv = x.run.walkins ? pc(x.run.bills, x.run.walkins) : null, mtdAov = x.run.bills ? x.run.sale / x.run.bills : null;
-    const checks = []; if (x.v && one) { const sale = x.sale; if (paid && Math.abs(paid - sale) > 1) checks.push(`Payments add up to ${inr(paid)} but the sale is ${inr(sale)}.`); const io = n0(v.invoice) + n0(v.order); if (io && Math.abs(io - sale) > 1) checks.push(`Invoice plus order is ${inr(io)} but the sale is ${inr(sale)}.`); }
+    const checks = []; if (x.v && one) { const sale = x.sale; if (paid && Math.abs(paid - sale) > 1) checks.push(`Payments add up to ${inr(paid)} but the sale is ${inr(sale)}.`); const off = stSplitOff(v, sale); if (off) checks.push(`Invoice, order, jewellery, bags, footwear, table mats and dhoop add up to ${inr(off)} but the sale is ${inr(sale)}.`); }
     detail = `<div class="card" id="stDetail"><div class="row wrap"><h2 class="grow" style="margin:0">${esc(stName(x.s))}</h2>
         ${one ? (x.r ? `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Correct this report</button>` : `<button class="btn sm" data-act="stAdd" data-id="${x.s.id}" data-day="${day}">Add the report for ${dm(day)}</button>`) : ''}</div>
       ${checks.length ? `<p class="warnbox">${checks.map(esc).join(' ')}</p>` : ''}
@@ -1181,7 +1186,7 @@ VIEWS.stores = async el => {
       ${kpi('Conversion ' + on, walk ? pc(bills, walk) + '%' : '–', `${num(bills)} bills from ${num(walk)} walk-ins`)}</div>
     ${miss.length && inRows.length ? `<p class="sm mut" style="margin:14px 0 0"><b>No report ${one ? 'yet' : 'in these days'}:</b> ${miss.map(x => esc(stName(x.s))).join(', ')}.</p>` : ''}
     <div class="card tcard" style="margin-top:14px;padding:0;overflow:hidden">${table}</div>` : '') + (detail ? `<div style="margin-top:14px">${detail}</div>` : stores.length > 1 ? '<p class="sm mut" style="margin-top:12px">Select a store to see its categories, payments and each day.</p>' : '')
-    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the total sale over those bills. Jewellery, bags and footwear are part of the total sale. Pace compares ${mName} so far with the share of the target due by day ${dom}.${one ? '' : ' For a range, the target is each day\'s share of its month target, added up.'}</p>`;
+    + `<p class="sm mut" style="margin-top:14px">Conversion is bills (sale plus order) over walk-ins. Average order is the total sale over those bills. The total sale is invoice plus order plus jewellery, bags, footwear, table mats and dhoop. Pace compares ${mName} so far with the share of the target due by day ${dom}.${one ? '' : ' For a range, the target is each day\'s share of its month target, added up.'}</p>`;
   wire();
 };
 
@@ -1210,7 +1215,7 @@ function stForm(storeId, day) {
   const check = () => { const v = {}; ST_FIELDS.forEach(([k]) => v[k] = $('#sf_' + k).value); const sale = stSale(v), paid = stPaid(v), io = n0(v.invoice) + n0(v.order), b = stBills(v), out = [];
     if (sale) out.push(`Sale ${inr(sale)}` + (b ? `, average order ${inr(sale / b)}` : '') + (n0(v.walkins) ? `, conversion ${pc(b, v.walkins)}%` : '') + '.');
     const warn = []; if (paid && Math.abs(paid - sale) > 1) warn.push(`Payments add up to ${inr(paid)}, which is ${inr(Math.abs(paid - sale))} ${paid > sale ? 'more' : 'less'} than the sale.`);
-    if (io && Math.abs(io - sale) > 1) warn.push(`Invoice plus order is ${inr(io)}, not ${inr(sale)}.`); if (n0(v.walkins) && b > n0(v.walkins)) warn.push('There are more bills than walk-ins.');
+    const off = stSplitOff(v, sale); if (off) warn.push(`Invoice, order, jewellery, bags, footwear, table mats and dhoop add up to ${inr(off)}, not ${inr(sale)}.`); if (n0(v.walkins) && b > n0(v.walkins)) warn.push('There are more bills than walk-ins.');
     $('#sfCheck').innerHTML = esc(out.join(' ')) + (warn.length ? ` <span class="bad">${esc(warn.join(' '))} You can still save.</span>` : ''); };
   const load = () => { const r = by($('#sfStore').value, $('#sfDay').value); form._raw = null; form._mtd = {}; if (r) { fill(r.v); Object.keys(r.v).filter(k => k.startsWith('mtd_')).forEach(k => form._mtd[k] = r.v[k]); $('#sfRead').textContent = 'A report for this store and date already exists. Saving replaces it.'; } else { fill(null); $('#sfRead').textContent = ''; } };
   form.addEventListener('input', e => { if (e.target.matches('input[type=number]')) check(); });
